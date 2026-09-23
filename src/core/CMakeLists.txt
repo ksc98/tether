@@ -24,6 +24,7 @@ add_library(tether STATIC
     src/bluetooth/agent.cpp
     src/bluetooth/advert.cpp
     src/bluetooth/lan_info.cpp
+    src/bluetooth/clipboard_gatt.cpp
     src/bluetooth/pairing.cpp
     src/bluetooth/bearer_supervisor.cpp
     src/bluetooth/profile_supervisor.cpp
