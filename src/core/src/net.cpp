@@ -1800,9 +1800,10 @@ namespace tether {
                         if (g_wayland)
                             g_wayland->copy_to_clipboard(content);
                         // copy_to_clipboard primes the Wayland cache, so the change callback
-                        // stays quiet; a local set still has to reach the phone.
+                        // stays quiet; a local set still has to reach the phone, unless
+                        // automatic sharing is off.
                         if (bluetooth::g_clipboard_gatt)
-                            bluetooth::g_clipboard_gatt->update(content);
+                            bluetooth::g_clipboard_gatt->update(content, clipboard_auto_share());
                     } else if (j.contains("command") && j["command"] == "clipboard_get") {
                         if (g_wayland) {
                             write_plain_packet(client_fd, clipboard_content_reply());
@@ -1821,6 +1822,10 @@ namespace tether {
                             bc["command"] = "clipboard_updated";
                             bc["content"] = resp["content"];
                             broadcast_message(bc.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace));
+                            // An explicit share reaches a backgrounded phone too, whatever
+                            // the automatic-sharing setting says.
+                            if (bluetooth::g_clipboard_gatt)
+                                bluetooth::g_clipboard_gatt->update(resp["content"].get<std::string>());
                         }
                         write_plain_packet(client_fd,
                                            resp.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) + "\n");

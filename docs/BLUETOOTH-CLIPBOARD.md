@@ -100,12 +100,16 @@ If the fetch fails, the notification carries the excerpt and its title says so.
 
 `ClipboardGattClient` owns one writer thread and a single pending slot.
 
-1. `update(text)` runs on the network loop for every Wayland clipboard change
-   (the same callback that broadcasts `clipboard_updated` over Wi-Fi) and for
-   a `clipboard_set` from a local client (the CLI). It bumps `seq`, encodes
-   the value, stores it as the pending value, and wakes the writer. A newer
-   value replaces an older pending one. `update(text, false)` bumps `seq` and
-   writes nothing: used for `clipboard_set` from the phone itself.
+1. `update(text)` runs on the network loop for every desktop clipboard change
+   (the same callback that broadcasts `clipboard_updated` over Wi-Fi, so it is
+   skipped when **Share the clipboard automatically** is off), for a
+   `clipboard_set` from a local client (the CLI) while automatic sharing is
+   on, and for `tether share` (`clipboard_send`) of text, which pushes
+   whatever the setting says. It bumps `seq`, encodes the value, stores it as
+   the pending value, and wakes the writer. A newer value replaces an older
+   pending one. `update(text, false)` bumps `seq` and writes nothing: used for
+   `clipboard_set` from the phone itself, and from a local client while
+   automatic sharing is off.
    The writer sends only after the clipboard has been quiet for 2 seconds, so
    a burst of copies becomes one write and one notification. The Wi-Fi
    broadcast is not delayed.
