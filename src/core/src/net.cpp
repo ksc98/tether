@@ -1121,14 +1121,12 @@ namespace tether {
         return out;
     }
 
-    // The answer to clipboard_get as text, newline-terminated. With an image
-    // selected the cached text predates it, so a client that is not sent the
-    // image gets nothing rather than the stale text. changed_at lets a phone
-    // tell which side is newer.
+    // The answer to clipboard_get as text, newline-terminated; the text is empty
+    // while an image is selected. changed_at lets a phone tell which side is newer.
     static std::string clipboard_content_reply() {
         nlohmann::json resp;
         resp["command"] = "clipboard_content";
-        resp["content"] = g_wayland->get_clipboard_image().empty() ? g_wayland->get_clipboard() : std::string{};
+        resp["content"] = g_wayland->get_clipboard();
         resp["changed_at"] = g_wayland->clipboard_changed_at();
         return resp.dump() + "\n";
     }
@@ -1816,8 +1814,7 @@ namespace tether {
                         nlohmann::json resp;
                         resp["command"] = "clipboard_content";
                         resp["content"] = g_wayland ? g_wayland->get_clipboard() : std::string{};
-                        // with an image selected the cached text is stale don't push it
-                        if (image.empty() && !resp["content"].get_ref<const std::string&>().empty()) {
+                        if (!resp["content"].get_ref<const std::string&>().empty()) {
                             nlohmann::json bc;
                             bc["command"] = "clipboard_updated";
                             bc["content"] = resp["content"];

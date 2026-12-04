@@ -10,7 +10,9 @@ Upstream is `zackb/tether`. This file is the working manual for the fork.
   sideload entitlements, these docs). CI builds from here.
 - `shortcuts-clipboard-intents`: the upstreamable intents feature alone.
 - `bluetooth-clipboard`: the Bluetooth push on top of the intents branch.
-- `clipboard-get-stale-text`: a one-commit upstream fix.
+- `clipboard-image-clears-text`: a one-commit upstream fix (copying an image
+  left the old text cached, and `clipboard_get` served it), open as
+  zackb/tether#374.
 
 Each rebase onto upstream gets an entry in [UPSTREAM-REVIEW.md](UPSTREAM-REVIEW.md):
 what upstream added, whether it was read, and the verdict. The feature
