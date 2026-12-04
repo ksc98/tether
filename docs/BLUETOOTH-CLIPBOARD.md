@@ -277,11 +277,14 @@ The clipboard parameter is optional. An empty phone clipboard gives Get
 Clipboard no output, and a required parameter would stop the shortcut to ask
 for a file; empty instead means there is nothing to push.
 
-A double press is one sync. Presses run one at a time in the app, and a press
-within 5 seconds of the last one, given the same phone clipboard and with no
-new desktop copy, sends nothing and returns the synced content. Its Get
-Clipboard can run before the previous press's Copy to Clipboard lands, so its
-phone clipboard may be the one that press replaced; pushing it would undo it.
+A double press is one sync. Presses run one at a time in the app, and each
+remembers the phone clipboard it was given. A press given that same phone
+clipboard again, with no new desktop copy, sends nothing and returns the
+synced content: on a double press its Get Clipboard can run before the
+previous press's Copy to Clipboard lands, so its phone clipboard is the one
+that press replaced, and pushing it would undo it. The cost: copying on the
+phone exactly what it held before the last press does not push; Send to
+Desktop Clipboard does.
 
 1. The desktop clipboard changed since the last sync (its `changed_at` is
    above the one remembered, and its key is not the last synced key) and

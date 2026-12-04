@@ -95,10 +95,8 @@ struct SyncClipboardIntent: AppIntent {
     private static let lastDesktopChangedAtKey = "TetherSyncLastDesktopChangedAt"
     // ClipboardContent.key of what was last synced.
     private static let lastTextKey = "TetherSyncLastText"
-    // When the last press ran, and the phone clipboard it was given.
-    private static let lastPressAtKey = "TetherSyncLastPressAt"
+    // ClipboardContent.key of the phone clipboard the last press was given.
     private static let lastPressInputKey = "TetherSyncLastPressInput"
-    private static let repeatWindow: TimeInterval = 5
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         // One press at a time: a double press can start the shortcut twice at
@@ -144,22 +142,20 @@ struct SyncClipboardIntent: AppIntent {
         let desktopChanged = !firstSync && (desktopClipboard.changedAt ?? 0) > lastDesktopChangedAt && desktop.key != lastKey
         let phoneChanged = !phone.isEmpty && phone.key != lastKey
 
-        // A press seconds after the last one, given the same phone clipboard and
-        // with no new desktop copy, is that press again. Its Get Clipboard can run
-        // before the last press's Copy to Clipboard lands, so its phone clipboard
-        // may be the one that press replaced: pushing it would undo the press.
-        let now = Date().timeIntervalSince1970
-        let repeatPress = now - defaults.double(forKey: Self.lastPressAtKey) < Self.repeatWindow
-            && phone.key == (defaults.string(forKey: Self.lastPressInputKey) ?? "")
-            && !desktopChanged
-        defaults.set(now, forKey: Self.lastPressAtKey)
-        defaults.set(phone.key, forKey: Self.lastPressInputKey)
-        if repeatPress {
+        // A press given the same phone clipboard as the last press, with no new
+        // desktop copy, brings nothing the last press did not already handle. On a
+        // double press its Get Clipboard can run before the last press's Copy to
+        // Clipboard lands, so that phone clipboard is the one the last press
+        // replaced: pushing it would undo the press.
+        if !desktopChanged, phone.key == defaults.string(forKey: Self.lastPressInputKey) {
             await DesktopClipboardService.shared.monitor.noteExternal("sync: repeated press, nothing sent")
             return (desktop.isEmpty ? phone : desktop).file
         }
 
+        // Only after a press succeeds, so retrying a failed push is not taken
+        // for a repeat.
         func remember(_ synced: ClipboardContent) {
+            defaults.set(phone.key, forKey: Self.lastPressInputKey)
             defaults.set(synced.key, forKey: Self.lastTextKey)
             if let changedAt = desktopClipboard.changedAt {
                 defaults.set(Int(changedAt), forKey: Self.lastDesktopChangedAtKey)
