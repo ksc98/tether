@@ -16,15 +16,27 @@ Rebased as `kyle-rebase-0.3.8`. The fork's previous base, `9088422`
 (v0.2.40), came from an October rebase that got no entry here; this entry
 covers everything from there to upstream v0.3.8 plus #371.
 
-Read in full, because they touch what the fork touches: `9e530a7` (X11
-clipboard backend, zackb/tether#337), `f10fe09` (clipboard auto-share setting,
-#308), `ed889f3`, `addb639`, `ef38f24`, `774fa13` (trusted networks, #357 and
-#366), `68a217d` (#311), `2bc0d67`..`503ef2d` (Bluetooth discovery and
-`LanInfoService`, #313), `8381b0a` (appearance setting through the App
-Group, #304), and the unmerged `upstream/feat/ble-ios-sync` (#336 doorbell spike,
-`docs/BG_CLIPBOARD_PLAN.md`). The rest (ANCS, camera, contacts, GTK, i18n,
+Read, because they touch what the fork touches:
+
+- in full: `f10fe09` (clipboard auto-share, zackb/tether#308, `src/`),
+  `68a217d` (#311), and upstream's unmerged `feat/ble-ios-sync` (#336
+  doorbell spike: `docs/BG_CLIPBOARD_PLAN.md` and the `ShareSender` spike);
+- the `src/` side of `ed889f3` (trusted networks, #357): `net_trust.hpp`, the
+  TCP accept gate in `net.cpp`, per-interface mDNS in `discovery.cpp`, the
+  trusted-interface filter in `lan_info.cpp`, the dial gate in `main.cpp`;
+- `9e530a7` (X11 clipboard backend, #337) as far as it meets the fork:
+  `x11_clipboard.hpp`, and `wayland.cpp`, where both backends now share
+  `attach_clipboard()`;
+- Bluetooth discovery (#313) as it stands on `upstream/main`, not commit by
+  commit: `BluetoothDiscovery.swift`, the `LanInfoService` wiring in
+  `main.cpp`, and the 2026-11-05 entries in `docs/BLUETOOTH.md`;
+- `AppearancePreference.swift` from `8381b0a` (#304).
+
+Not opened: the trusted-network follow-ups `addb639`, `ef38f24` (#357) and
+`774fa13` (#366), by title UI, container and default-route changes; the
+`po/` halves of every commit. The rest (ANCS, camera, contacts, GTK, i18n,
 packaging, flatpak, nix) was skimmed by title and diffstat: none of it
-touches the clipboard, intents or the GATT client.
+touches the clipboard, the intents or the GATT client.
 
 Tests: release preset, `ctest`, 704 tests, all pass; 4 `X11ClipboardLive.*`
 skip without `TETHER_TEST_X11_DISPLAY`. A pristine `upstream/main` build on
@@ -62,7 +74,8 @@ the fork's Bluetooth write also hangs, so the write followed it with no
 change. Two fork paths bypassed it, fixed in `d83209c`: a local
 `clipboard_set` (`tether copy`) wrote to the phone regardless, now only while
 auto-share is on; and `tether share` did not write to Bluetooth at all, now it
-does, so on-demand sharing reaches a backgrounded phone.
+does, so on-demand sharing reaches a backgrounded phone. The second half is
+new fork behaviour, not a merge, and has not been tried on the phone.
 
 ### Trusted networks (`ed889f3` and follow-ups) — absorb, open question
 

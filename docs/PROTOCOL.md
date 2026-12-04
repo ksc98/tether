@@ -100,6 +100,20 @@ The clipboard capabilities allow seamless copying and pasting between the Host (
 
 **Description**: Local socket only. Broadcasts the current Host clipboard to clients as `clipboard_updated`, and replies with `clipboard_content`. Nothing is broadcast when the clipboard is empty.
 
+### `clipboard_get` (Client -> Daemon), `clipboard_content` (Daemon -> Client)
+
+**Description**: Asks for the current Host clipboard. The reply:
+
+```json
+{
+  "command": "clipboard_content",
+  "content": "The current clipboard text.",
+  "changed_at": 1764720000000
+}
+```
+
+`changed_at` is when the Host clipboard last changed (a desktop copy, or a set from any client), in milliseconds since the epoch on the Host's clock, 0 until it has changed since the daemon started. A phone uses it to tell which side is newer. While an image is selected, a session that announced `clipboard_image` gets the image as a `"content"` transfer (below) instead, and any other client gets empty `content`.
+
 ### `set_clipboard_auto_share` (Local client -> Daemon)
 
 **Description**: Local socket only. `{"enabled": false}` stops pushing local copies to clients. Saved to the config and reported as `clipboard_auto_share` in `bt_status`.
