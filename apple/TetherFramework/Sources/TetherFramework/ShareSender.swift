@@ -45,8 +45,6 @@ public enum ShareSenderError: LocalizedError {
     }
 }
 
-/// Guards a continuation that a reply, a connection failure and a timeout all
-/// race to resume, from different threads.
 /// When a connection last heard from the daemon.
 private final class IdleClock: @unchecked Sendable {
     private let lock = NSLock()
@@ -65,6 +63,8 @@ private final class IdleClock: @unchecked Sendable {
     }
 }
 
+/// Guards a continuation that a reply, a connection failure and a timeout all
+/// race to resume, from different threads.
 private final class ResumeOnce: @unchecked Sendable {
     private let lock = NSLock()
     private var claimed = false
