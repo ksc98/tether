@@ -309,8 +309,10 @@ Screenshots of the phone from Linux: mount the developer disk image with
 
 ## Limits and future work
 
-- Text only. Images are not read from the Wayland clipboard and the value has
-  no binary field. The intended shape: the write says an image was copied,
+- Text only. The value has no binary field, so a desktop image copy reaches
+  the phone over Wi-Fi alone: an image transfer (`file_start` with
+  `"clipboard": "updated"`) while the app is in front, or the Sync Clipboard
+  shortcut. The intended Bluetooth shape: the write says an image was copied,
   the notification reads *Copied an image*, the tap fetches the PNG over
   Wi-Fi and sets `UIPasteboard.general.image`.
 - iPhone → desktop stays one gesture (Action Button / Back Tap → shortcut).
