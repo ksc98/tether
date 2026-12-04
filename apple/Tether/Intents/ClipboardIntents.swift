@@ -82,8 +82,11 @@ struct SyncClipboardIntent: AppIntent {
     )
     static let openAppWhenRun = false
 
+    // Optional: an empty phone clipboard gives Get Clipboard no output, and a
+    // required parameter would then stop the shortcut to ask for a file. Empty
+    // just means there is nothing to send.
     @Parameter(title: "Clipboard", supportedContentTypes: [.image, .text], inputConnectionBehavior: .connectToPreviousIntentResult)
-    var clipboard: IntentFile
+    var clipboard: IntentFile?
 
     static var parameterSummary: some ParameterSummary {
         Summary("Sync \(\.$clipboard) with the desktop clipboard")
@@ -97,7 +100,7 @@ struct SyncClipboardIntent: AppIntent {
         let defaults = UserDefaults.standard
         let lastDesktopChangedAt = Int64(defaults.integer(forKey: Self.lastDesktopChangedAtKey))
         let lastKey = defaults.string(forKey: Self.lastTextKey) ?? ""
-        let phone = ClipboardContent(clipboard)
+        let phone = clipboard.map { ClipboardContent($0) } ?? .text("")
 
         // Asked over Wi-Fi, which carries images. A copy that arrived over
         // Bluetooth (text only, its seq on the desktop's clock like changed_at)

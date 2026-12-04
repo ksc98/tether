@@ -273,6 +273,10 @@ desktop is out of reach, a complete Bluetooth copy (text only) stands in.
 
 Content is compared by key: the text itself, or `image:<sha256>` for an image.
 
+The clipboard parameter is optional. An empty phone clipboard gives Get
+Clipboard no output, and a required parameter would stop the shortcut to ask
+for a file; empty instead means there is nothing to push.
+
 1. The desktop clipboard changed since the last sync (its `changed_at` is
    above the one remembered, and its key is not the last synced key) and
    differs from the phone's: **pull**. The desktop text or image is returned.
