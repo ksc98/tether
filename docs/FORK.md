@@ -36,10 +36,13 @@ When the AUR version is newer than the installed one, a `paru -Syu`
 rebuilds it from upstream and replaces the fork's daemon.
 `/var/log/pacman.log` shows that on 2026-09-28 and 2026-10-27, and every
 `tether-git` installed since then is upstream's. Check `pacman -Qi
-tether-git` after a system upgrade, or put `tether-git` in `IgnorePkg`.
+tether-git` after a system upgrade. cachy has `tether-git` in `IgnorePkg`
+(`/etc/pacman.conf`) since 2026-12-03.
 
-A client spawns `tetherd` on demand. After an install, `pkill -f '^tetherd'`
-then any `tether` command starts the new binary. The log is
+`just install` restarts `tetherd.service` (user unit) when it is enabled, as
+it is on cachy; otherwise it kills the client-spawned `tetherd` and any
+`tether` command starts the new binary. Check `tether --version` against
+`pacman -Q tether-git` after an install. The log is
 `$XDG_STATE_HOME/tether/tetherd.log`.
 
 ## iOS side

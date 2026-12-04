@@ -32,9 +32,16 @@ install:
     (cd "$dir" && makepkg -sf --noconfirm)
     # --ask 4 answers the tether-bin conflict prompt on the first install.
     sudo pacman -U --noconfirm --ask 4 "$dir"/tether-git-*.pkg.tar.*
-    # A client respawns tetherd on demand; the old one keeps the old code until it exits.
-    pkill -f '^tetherd' || true
-    tether status >/dev/null 2>&1 || true
+    # The old tetherd keeps the old code until it exits. The user unit runs it as
+    # /usr/bin/tetherd, which `pkill -f '^tetherd'` does not match; restarting the
+    # unit also takes over a client-spawned one (its ExecStartPre). Without the
+    # unit, a client respawns tetherd on demand.
+    if systemctl --user is-enabled -q tetherd 2>/dev/null; then
+        systemctl --user restart tetherd
+    else
+        pkill -f '^tetherd' || true
+        tether status >/dev/null 2>&1 || true
+    fi
 
 # Build the iOS app on a Mac over ssh and install it on the USB-connected
 # iPhone. The same xcodebuild + ad-hoc signing as the CI workflow, without the
