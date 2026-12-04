@@ -95,8 +95,26 @@ struct SyncClipboardIntent: AppIntent {
     private static let lastDesktopChangedAtKey = "TetherSyncLastDesktopChangedAt"
     // ClipboardContent.key of what was last synced.
     private static let lastTextKey = "TetherSyncLastText"
+    // When the last press ran, and the phone clipboard it was given.
+    private static let lastPressAtKey = "TetherSyncLastPressAt"
+    private static let lastPressInputKey = "TetherSyncLastPressInput"
+    private static let repeatWindow: TimeInterval = 5
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+        // One press at a time: a double press can start the shortcut twice at
+        // once, and the second has to see what the first one synced.
+        await SyncPresses.acquire()
+        do {
+            let file = try await sync()
+            await SyncPresses.release()
+            return .result(value: file)
+        } catch {
+            await SyncPresses.release()
+            throw error
+        }
+    }
+
+    private func sync() async throws -> IntentFile {
         let defaults = UserDefaults.standard
         let lastDesktopChangedAt = Int64(defaults.integer(forKey: Self.lastDesktopChangedAtKey))
         let lastKey = defaults.string(forKey: Self.lastTextKey) ?? ""
@@ -126,6 +144,21 @@ struct SyncClipboardIntent: AppIntent {
         let desktopChanged = !firstSync && (desktopClipboard.changedAt ?? 0) > lastDesktopChangedAt && desktop.key != lastKey
         let phoneChanged = !phone.isEmpty && phone.key != lastKey
 
+        // A press seconds after the last one, given the same phone clipboard and
+        // with no new desktop copy, is that press again. Its Get Clipboard can run
+        // before the last press's Copy to Clipboard lands, so its phone clipboard
+        // may be the one that press replaced: pushing it would undo the press.
+        let now = Date().timeIntervalSince1970
+        let repeatPress = now - defaults.double(forKey: Self.lastPressAtKey) < Self.repeatWindow
+            && phone.key == (defaults.string(forKey: Self.lastPressInputKey) ?? "")
+            && !desktopChanged
+        defaults.set(now, forKey: Self.lastPressAtKey)
+        defaults.set(phone.key, forKey: Self.lastPressInputKey)
+        if repeatPress {
+            await DesktopClipboardService.shared.monitor.noteExternal("sync: repeated press, nothing sent")
+            return (desktop.isEmpty ? phone : desktop).file
+        }
+
         func remember(_ synced: ClipboardContent) {
             defaults.set(synced.key, forKey: Self.lastTextKey)
             if let changedAt = desktopClipboard.changedAt {
@@ -138,19 +171,42 @@ struct SyncClipboardIntent: AppIntent {
         if desktopChanged, !desktop.isEmpty, desktop.key != phone.key {
             remember(desktop)
             await desktop.pulled()
-            return .result(value: desktop.file)
+            return desktop.file
         }
 
         if phoneChanged, desktop.key != phone.key {
             try await phone.push(note: "sync: sent")
             remember(phone)
-            return .result(value: phone.file)
+            return phone.file
         }
 
         await DesktopClipboardService.shared.monitor.noteExternal("sync: already in sync")
         let held = phone.isEmpty ? desktop : phone
         remember(held)
-        return .result(value: held.file)
+        return held.file
+    }
+}
+
+// Runs Sync Clipboard presses one after another.
+@MainActor
+private enum SyncPresses {
+    private static var busy = false
+    private static var waiting: [CheckedContinuation<Void, Never>] = []
+
+    static func acquire() async {
+        guard busy else {
+            busy = true
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    static func release() {
+        if waiting.isEmpty {
+            busy = false
+        } else {
+            waiting.removeFirst().resume()
+        }
     }
 }
 
