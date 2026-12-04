@@ -10,7 +10,7 @@ Upstream is `zackb/tether`. This file is the working manual for the fork.
   sideload entitlements, these docs). CI builds from here.
 - `shortcuts-clipboard-intents`: the upstreamable intents feature alone.
 - `bluetooth-clipboard`: the Bluetooth push on top of the intents branch.
-- `clipboard-get-stale-text`, `intent-endpoint-port`: one-commit upstream fixes.
+- `clipboard-get-stale-text`: a one-commit upstream fix.
 
 Each rebase onto upstream gets an entry in [UPSTREAM-REVIEW.md](UPSTREAM-REVIEW.md):
 what upstream added, whether it was read, and the verdict. The feature
@@ -30,6 +30,13 @@ in the repo points at upstream's git; the recipe rewrites its `source=` to
 
 Plain builds for a compile check: `cmake --preset release && cmake --build
 --preset release` (binaries under `build/release/`).
+
+paru also manages `tether-git`, since the AUR package has the same name.
+When the AUR version is newer than the installed one, a `paru -Syu`
+rebuilds it from upstream and replaces the fork's daemon.
+`/var/log/pacman.log` shows that on 2026-09-28 and 2026-10-27, and every
+`tether-git` installed since then is upstream's. Check `pacman -Qi
+tether-git` after a system upgrade, or put `tether-git` in `IgnorePkg`.
 
 A client spawns `tetherd` on demand. After an install, `pkill -f '^tetherd'`
 then any `tether` command starts the new binary. The log is

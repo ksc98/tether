@@ -22,12 +22,23 @@ app closed, within a second, with one tap on the phone.
   The app closes it on `scenePhase == .background`, and iOS suspends the
   process shortly after. The Wi-Fi socket cannot wake the app.
 - The iPhone holds an LE link to the desktop for ANCS (notification
-  mirroring). The phone is the central on that link. iOS does not share it
-  with an app's `CBCentralManager`: a `connect()` to the desktop from the app
-  never completes, with or without the desktop advertising, and no ATT
-  traffic appears on the link. The phone's own GATT server is reachable on
-  that link, and iOS wakes an app that serves a characteristic when a client
-  writes to it (`bluetooth-peripheral` background mode).
+  mirroring). The phone is the central on that link. The phone's own GATT
+  server is reachable on that link, and iOS wakes an app that serves a
+  characteristic when a client writes to it (`bluetooth-peripheral`
+  background mode). That is the path this feature uses.
+- The other direction, the app as a central reading tetherd's own GATT
+  service, failed here in September 2026: a `connect()` from the app (scan,
+  `retrievePeripherals` or `retrieveConnectedPeripherals`) never completed and
+  no ATT traffic appeared. Upstream has since made it work: its Bluetooth
+  discovery reads tetherd's LAN-info service through
+  `retrieveConnectedPeripherals` while LE is up (`docs/BLUETOOTH.md`,
+  2026-11-05, zackb/tether#287), and the background-clipboard spike on
+  upstream's `feat/ble-ios-sync` subscribed to a notify characteristic there
+  and was woken by it (zackb/tether#336). Why the fork's attempt failed was not
+  isolated. Upstream pins its service at handle `0xf000` because iOS reads
+  cached handles after a re-registration, which may be the difference. The
+  same spike confirmed the pasteboard rule above: a woken app pulled the
+  clipboard over mTLS but could not write `UIPasteboard`.
 - iOS relaunches a terminated app for a `CBPeripheralManager` event when the
   manager was created with a restore identifier, unless the user force-quit
   the app and never opened it again.
@@ -296,6 +307,13 @@ Clipboard shortcut.
 - The desktop writes only to the phone it supervises (or, failing that, an
   LE-connected Apple device), never to an arbitrary peer.
 - Nothing is advertised. The feature adds no discoverability to either side.
+- The write ignores upstream's trusted-network setting (zackb/tether `ed889f3`):
+  that gate covers mDNS and the TCP listener (a connection arriving on an
+  untrusted network is refused), and the Bluetooth write depends only on the
+  bond. On an untrusted network desktop copies still reach the phone over
+  Bluetooth; the Wi-Fi fetch of a long text is refused, so the excerpt is
+  shown, and Sync Clipboard falls back to the last complete Bluetooth copy.
+  Whether the write should honour the gate is an open decision.
 
 ## Failure modes and diagnostics
 
@@ -324,3 +342,10 @@ Screenshots of the phone from Linux: mount the developer disk image with
 - The tap is the floor for background delivery, see the constraints above.
 - Long text needs Wi-Fi for the remainder. A future variant could stream the
   rest over a second characteristic.
+- Not upstreamable in this shape. Upstream's maintainer will not put
+  clipboard data on Bluetooth (it bypasses mTLS pinning and trusted networks)
+  and planned a doorbell instead: a notify characteristic on tetherd's
+  LAN-info service, `{"v":1,"seq":N}` only, and the woken app pulls over
+  mTLS (`docs/BG_CLIPBOARD_PLAN.md` on upstream's `feat/ble-ios-sync`). That
+  plan stalled on the same pasteboard rule this feature works around with the
+  notification and the Sync Clipboard shortcut.

@@ -10,6 +10,122 @@ Verdicts: **absorb** (take as is), **absorb, with fix** (take it, fork carries
 a fix noted below and meant for upstream), **keep ours** (upstream's version is
 not taken, reason given).
 
+## 2026-12-03: `9088422` → `434292a` (194 commits, 120 non-merge, 183 files)
+
+Rebased as `kyle-rebase-0.3.8`. The fork's previous base, `9088422`
+(v0.2.40), came from an October rebase that got no entry here; this entry
+covers everything from there to upstream v0.3.8 plus #371.
+
+Read in full, because they touch what the fork touches: `9e530a7` (X11
+clipboard backend, zackb/tether#337), `f10fe09` (clipboard auto-share setting,
+#308), `ed889f3`, `addb639`, `ef38f24`, `774fa13` (trusted networks, #357 and
+#366), `68a217d` (#311), `2bc0d67`..`503ef2d` (Bluetooth discovery and
+`LanInfoService`, #313), `8381b0a` (appearance setting through the App
+Group, #304), and the unmerged `upstream/feat/ble-ios-sync` (#336 doorbell spike,
+`docs/BG_CLIPBOARD_PLAN.md`). The rest (ANCS, camera, contacts, GTK, i18n,
+packaging, flatpak, nix) was skimmed by title and diffstat: none of it
+touches the clipboard, intents or the GATT client.
+
+Tests: release preset, `ctest`, 704 tests, all pass; 4 `X11ClipboardLive.*`
+skip without `TETHER_TEST_X11_DISPLAY`. A pristine `upstream/main` build on
+the same machine passes its 703 (the fork adds
+`ClipboardImageTest.StartCarriesChangedAtWhenGiven`). The 7 environmental
+failures of the 2026-09-22 entry (debug preset) did not occur in either
+run.
+
+### Superseded: fork commit dropped
+
+- `76f6fc1` ios: remember the daemon's listening port on sessions it
+  dialled. Upstream's `68a217d` (#311) does the same in the same line
+  (`isInbound ? 5134 : endpoint.port`). Dropped, and the
+  `intent-endpoint-port` branch with it.
+
+Nothing else the fork carries exists upstream. Checked by grep on
+`upstream/main`: no App Intents, no `changed_at`, no GATT clipboard,
+`clipboard_get` still returns the stale text to a session without
+`clipboard_image`, and no speed test.
+
+### `9e530a7` X11 clipboard backend — absorb
+
+`WaylandContext` falls back to an X11 `ClipboardManager` (XFixes, INCR) when
+there is no Wayland data-control. The change callback moved into a shared
+`attach_clipboard()`. Conflict with the fork's `changed_at` stamp, which sat
+in the old Wayland-only callback; the stamp is now set in
+`attach_clipboard()`, under the cache lock, so X11 and XWayland changes carry
+`changed_at` as well.
+
+### `f10fe09` clipboard auto-share setting — absorb, fork adjusted
+
+Off means a desktop copy is not pushed; `tether share` (`clipboard_send`)
+pushes on demand. The gate sits at the top of the Wayland text callback, where
+the fork's Bluetooth write also hangs, so the write followed it with no
+change. Two fork paths bypassed it, fixed in `d83209c`: a local
+`clipboard_set` (`tether copy`) wrote to the phone regardless, now only while
+auto-share is on; and `tether share` did not write to Bluetooth at all, now it
+does, so on-demand sharing reaches a backgrounded phone.
+
+### Trusted networks (`ed889f3` and follow-ups) — absorb, open question
+
+tetherd publishes mDNS and accepts TCP only on trusted networks, and the
+LAN-info characteristic lists only trusted interfaces. Kept as upstream wrote
+it. The fork's Bluetooth write is not gated by it: on an untrusted network
+desktop copies still reach the phone over Bluetooth, while the Wi-Fi fetch of
+a long text and Sync Clipboard's Wi-Fi pull are refused. Left as is and noted
+in [BLUETOOTH-CLIPBOARD.md](BLUETOOTH-CLIPBOARD.md) (Security); whether the
+write should honour the gate is a decision for later.
+
+### Bluetooth discovery, `LanInfoService` (#313) — absorb
+
+tetherd registers its own GATT service at handle `0xf000` with the daemon's
+addresses; the app reads it with `retrieveConnectedPeripherals` when mDNS
+finds nothing. Sits beside the fork's `ClipboardGattClient` in `main.cpp`
+(conflict, both kept). Two findings for the fork:
+
+- Upstream's app connects to tetherd's GATT server as a central over the
+  shared LE link. BLUETOOTH-CLIPBOARD.md said that never completes; corrected
+  to say it failed for the fork in September and works upstream, cause not
+  isolated.
+- `Info.plist` merged with two `NSBluetoothAlwaysUsageDescription` keys
+  (upstream's for discovery, the fork's for the clipboard). Git reported no
+  conflict. Fixed in `0cdcc44`: one key, text covering both, also in the
+  target's `INFOPLIST_KEY_` settings.
+
+### `upstream/feat/ble-ios-sync` (#336, not merged) — informs, nothing to absorb
+
+The maintainer's plan for background clipboard: a notify characteristic on
+the LAN-info service carrying only `{"v":1,"seq":N}`, and the woken app pulls
+over mTLS. He rejects clipboard data over Bluetooth because it bypasses mTLS
+pinning and trusted networks. His spike (2026-11-27) found what the fork
+found in September: the woken app can fetch the clipboard but cannot write
+`UIPasteboard` in the background. #336 was closed; the discussion continues in
+zackb/tether#316, with "tap to copy" notifications as the suggested next step.
+That is what the fork's Bluetooth push already does, with the data on the
+link. The plan also lists a "Send clipboard to computer" App Intent as later
+work, which the fork's intents cover.
+
+### `8381b0a` appearance setting (#304) — absorb
+
+`AppearancePreference.sharedDefaults` uses `UserDefaults(suiteName:)` on the
+App Group without the container check the fork added to
+`CertificateManager.sharedDefaults`. Without the group (sideload build) the
+suite should fall back to the app's own container, so the setting would
+still work; not checked on the phone. The Share Extension it is meant to
+reach is not in the sideload build anyway.
+
+### Other conflicts resolved
+
+- `net.cpp` `bt_send_message`: upstream moved the body into
+  `send_bt_message_async`; kept that, the fork's (later removed)
+  `bt_clipboard_advertise` branch went beside it.
+- `net.cpp` TLS handler: upstream's `camera_start` and the fork's `speed_test`
+  both kept.
+- `TetherViewModel.swift`: upstream's `daemonCameraPort` kept next to the
+  fork's on-disk `ClipboardHistoryStore`.
+- `SettingsView.swift`: the fork's Bluetooth Clipboard section and upstream's
+  Appearance section both kept, Bluetooth first.
+- `README.md`: upstream's on-demand sharing paragraph kept above the fork's
+  Bluetooth paragraph, at each fork commit that touched it.
+
 ## 2026-09-22: `9f9d1f2` → `779b8a4` (17 commits, 39 files)
 
 Read in full: `248b958`, `620a631`, `eb60a58`, `afcb136`, `24c3d9d`,
@@ -103,14 +219,14 @@ Desktop-side only.
 
 ## Branch layout for upstreaming
 
-- `shortcuts-clipboard-intents`: the two App Intents, one commit on
-  `upstream/main`.
+- `shortcuts-clipboard-intents`: the two App Intents as first written (text
+  only, Send to Desktop Clipboard and Get Desktop Clipboard), one commit on
+  `upstream/main`. The intents on `kyle` have moved on (images, Sync
+  Clipboard); an upstream PR would want those, without the Bluetooth parts.
 - `bluetooth-clipboard`: the Bluetooth push, on top of the intents branch
   (it reuses `ShareSender.fetchClipboard`). Daemon, app, spec, Sync Clipboard.
+  Not upstreamable in this shape, see the 2026-12-03 entry.
 - `clipboard-get-stale-text`: one daemon fix, `clipboard_get` behind an image.
-- `intent-endpoint-port`: one app fix, the stored daemon address after an
-  inbound session carried the daemon's ephemeral dial port, so the Share
-  Extension and the intents dialled a closed port.
 - `kyle`: everything above plus fork-only tooling (CI workflow, justfile,
   sideload entitlements, these docs). Never sent upstream as is.
 
