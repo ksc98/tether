@@ -254,7 +254,9 @@ app. The shortcut moves the clipboard across that boundary.
 The clipboard parameter is an `IntentFile` (`[.image, .text]`), not a
 `String`: given a `String` parameter, Shortcuts converts an image to its name
 ("Clipboard Oct 20, 2026 at 2.06 AM") before the app sees it. Text arrives as
-a `.txt` file; images are converted to PNG, the only type the daemon takes.
+a `.txt` file, or as RTF or HTML when it was copied as rich text, which is
+sent as the plain text it reads as; images are converted to PNG, the only
+type the daemon takes.
 The parameter connects to the previous action's output on its own. Changing a
 parameter's type unbinds it in shortcuts built before, which then open a file
 picker; delete the action and add it again.

@@ -216,8 +216,28 @@ enum ClipboardContent {
         if file.type?.conforms(to: .text) != true, let png = Self.normalized(file.data) {
             self = .image(png)
         } else {
-            self = .text(String(data: file.data, encoding: .utf8) ?? "")
+            self = .text(Self.plainText(file))
         }
+    }
+
+    // Rich text (copied from Notes, Mail or Safari) arrives as RTF or HTML
+    // markup; the desktop gets the text it reads as, not the markup.
+    private static func plainText(_ file: IntentFile) -> String {
+        if let type = file.type, !type.conforms(to: .plainText) {
+            let documentType: NSAttributedString.DocumentType? =
+                type.conforms(to: .rtf) ? .rtf
+                : type.conforms(to: .flatRTFD) ? .rtfd
+                : type.conforms(to: .html) ? .html
+                : nil
+            if let documentType,
+               let rich = try? NSAttributedString(data: file.data,
+                                                  options: [.documentType: documentType,
+                                                            .characterEncoding: String.Encoding.utf8.rawValue],
+                                                  documentAttributes: nil) {
+                return rich.string
+            }
+        }
+        return String(data: file.data, encoding: .utf8) ?? ""
     }
 
     init(_ desktop: ShareSender.DesktopClipboard) {
