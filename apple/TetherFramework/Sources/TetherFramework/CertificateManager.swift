@@ -71,9 +71,13 @@ public final class CertificateManager {
     private static let localDeviceNameKey = "TetherLocalDeviceName"
     static let lastConnectedFingerprintKey = "TetherLastConnectedFingerprint"
 
-    // Shared UserDefaults suite backed by the App Group container.
-    private static var sharedDefaults: UserDefaults {
-        UserDefaults(suiteName: appGroupID) ?? .standard
+    // Shared UserDefaults suite backed by the App Group container. A sideloaded
+    // build is signed without the App Group, and falls back to the app's own defaults.
+    public static var sharedDefaults: UserDefaults {
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) != nil else {
+            return .standard
+        }
+        return UserDefaults(suiteName: appGroupID) ?? .standard
     }
 
     // SHA-256 fingerprint of our own certificate (lowercase hex, no separators).

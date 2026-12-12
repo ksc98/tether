@@ -42,7 +42,9 @@ struct HostEndpointStore {
 
     let defaults: UserDefaults
 
-    init(defaults: UserDefaults = UserDefaults(suiteName: CertificateManager.appGroupID) ?? .standard) {
+    // CertificateManager.sharedDefaults falls back to the app's own defaults when the App Group
+    // container is absent (the sideload build), and holds the known hosts this store reads.
+    init(defaults: UserDefaults = CertificateManager.sharedDefaults) {
         self.defaults = defaults
     }
 
