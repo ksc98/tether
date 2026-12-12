@@ -697,13 +697,14 @@ namespace tether {
         if (!g_wayland)
             return Reply::Ok;
         if (session_accepts_clipboard_images(client_fd)) {
-            const auto image = clipboard_image_messages(g_wayland->get_clipboard_image(), "content");
+            const auto image = clipboard_image_messages(
+                g_wayland->get_clipboard_image(), "content", g_wayland->clipboard_changed_at());
             for (const auto& part : image)
                 write_ssl_packet(ssl, part + "\n");
             if (!image.empty())
                 return Reply::Sent;
         }
-        send_json(ssl, {{"command", "clipboard_content"}, {"content", g_wayland->get_clipboard()}});
+        send_json(ssl, clipboard_content_reply());
         return Reply::Sent;
     }
 

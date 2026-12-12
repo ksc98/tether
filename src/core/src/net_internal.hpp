@@ -54,6 +54,9 @@ namespace tether {
     // Whether a trusted session is open with this peer, or with any peer when `fingerprint` is empty.
     bool peer_connected(const std::string& fingerprint);
     void set_session_clipboard_images(int fd);
+    // The answer to clipboard_get as text; the text is empty while an image is
+    // selected. changed_at lets a phone tell which side is newer. g_wayland must be set.
+    nlohmann::json clipboard_content_reply();
     std::string lookup_known_host_name(const std::string& fingerprint);
 
     std::string otp_from_json(const nlohmann::json& value);

@@ -482,7 +482,7 @@ namespace tether {
         Reply clipboard_get(const Request& request) {
             if (!g_wayland)
                 return Reply::Ok;
-            return reply_with(request, {{"command", "clipboard_content"}, {"content", g_wayland->get_clipboard()}});
+            return reply_with(request, clipboard_content_reply());
         }
 
         Reply clipboard_send(const Request& request) {

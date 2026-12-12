@@ -103,6 +103,20 @@ The clipboard capabilities allow seamless copying and pasting between the Host (
 
 **Description**: Local socket only. Broadcasts the current Host clipboard to clients as `clipboard_updated`, and replies with `clipboard_content`. Nothing is broadcast when the clipboard is empty.
 
+### `clipboard_get` (Client -> Daemon), `clipboard_content` (Daemon -> Client)
+
+**Description**: Asks for the current Host clipboard. The reply:
+
+```json
+{
+  "command": "clipboard_content",
+  "content": "The current clipboard text.",
+  "changed_at": 1764720000000
+}
+```
+
+`changed_at` is when the Host clipboard last changed (a desktop copy, or a set from any client), in milliseconds since the epoch on the Host's clock, 0 until it has changed since the daemon started. A phone uses it to tell which side is newer. While an image is selected, a session that announced `clipboard_image` gets the image as a `"content"` transfer (below) instead, and any other client gets empty `content`.
+
 ### `set_clipboard_auto_share` (Local client -> Daemon)
 
 **Description**: Local socket only. `{"enabled": false}` stops pushing local copies to clients. Saved to the config and reported as `clipboard_auto_share` in `bt_status`.
@@ -115,9 +129,9 @@ Needs `clipboard_image` from both sides' [`hello`](#hello-both-directions-paired
 
 - `"set"` (Client -> Daemon): treated like `clipboard_set`. The daemon puts the PNG on the Wayland clipboard as `image/png` and relays it to other clients as `"updated"`. It is dropped unless every declared byte arrives and it starts with the PNG signature.
 - `"updated"` (Daemon -> Clients): the Host selection changed to one that offers `image/png` and no text type. Treated like `clipboard_updated`.
-- `"content"` (Daemon -> Client): the reply to `clipboard_get` when the selection is an image. Treated like `clipboard_content`.
+- `"content"` (Daemon -> Client): the reply to `clipboard_get` when the selection is an image. Treated like `clipboard_content`, and carries the same `changed_at`.
 
-Images over 32 MB are not sent or accepted. A client without `clipboard_image` gets no images. Its `clipboard_get` returns the last copied text.
+Images over 32 MB are not sent or accepted. A client without `clipboard_image` gets no images. Its `clipboard_get` returns empty `content` while an image is selected, rather than text copied before it.
 
 ---
 
