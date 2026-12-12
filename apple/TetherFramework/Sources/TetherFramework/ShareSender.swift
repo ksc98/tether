@@ -49,6 +49,40 @@ public enum ShareSenderError: LocalizedError {
     }
 }
 
+/// When a connection last heard from the daemon.
+private final class IdleClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last = Date()
+
+    func touch() {
+        lock.lock()
+        defer { lock.unlock() }
+        last = Date()
+    }
+
+    func idle(for seconds: Double) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return Date().timeIntervalSince(last) >= seconds
+    }
+}
+
+/// Guards a continuation that a reply, a connection failure and a timeout all
+/// race to resume, from different threads.
+private final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var claimed = false
+
+    /// True for exactly one caller.
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if claimed { return false }
+        claimed = true
+        return true
+    }
+}
+
 /// Async helper used by the Share Extension to send a payload to tetherd.
 ///
 /// Usage:
@@ -64,6 +98,9 @@ public actor ShareSender {
 
     // Maximum seconds to wait for the connection to become ready.
     private static let connectionTimeoutSeconds: Double = 8
+
+    // Maximum seconds to wait for the daemon's clipboard_content reply.
+    private static let clipboardReplyTimeoutSeconds: Double = 5
 
     /// Send a `SharePayload` to a paired tetherd daemon.
     ///
@@ -149,6 +186,109 @@ public actor ShareSender {
 
         connection.disconnect()
         return results
+    }
+
+    /// The desktop clipboard as the daemon reports it.
+    public struct DesktopClipboard: Sendable {
+        public let text: String
+        // PNG when the desktop clipboard holds an image; text is then empty.
+        public let image: Data?
+        // When it last changed on the desktop, ms since the epoch on the desktop's clock.
+        // nil from a daemon that predates the field.
+        public let changedAt: Int64?
+
+        public init(text: String, image: Data? = nil, changedAt: Int64?) {
+            self.text = text
+            self.image = image
+            self.changedAt = changedAt
+        }
+    }
+
+    /// Fetch the desktop's current clipboard, text or image, from the paired tetherd daemon.
+    ///
+    /// Used by the Shortcuts intents, which run with the app in the background
+    /// where no live connection exists.
+    public static func fetchClipboard() async -> Result<DesktopClipboard, Error> {
+        let connection: TetherConnection
+        switch await connect(to: nil) {
+        case .success(let conn):
+            connection = conn
+        case .failure(let error):
+            return .failure(error)
+        }
+
+        // Announcing images makes the daemon answer clipboard_get with the
+        // image itself, as a file transfer tagged "content", when one is selected.
+        _ = await daemonSupportsClipboardImages(via: connection)
+
+        let result: Result<DesktopClipboard, Error> = await withCheckedContinuation { continuation in
+            let once = ResumeOnce()
+            let idle = IdleClock()
+            var image = Data()
+            var imageId: String?
+            var imageChangedAt: Int64?
+
+            connection.onMessage = { message in
+                idle.touch()
+                switch message.parsedCommand {
+                case .clipboardContent:
+                    if once.claim() {
+                        continuation.resume(returning: .success(
+                            DesktopClipboard(text: message.content ?? "", changedAt: message.changedAt)))
+                    }
+                case .fileStart where message.clipboard == "content":
+                    imageId = message.transferId
+                    imageChangedAt = message.changedAt
+                    image = Data()
+                case .fileChunk where message.transferId != nil && message.transferId == imageId:
+                    if let chunk = message.data.flatMap({ Data(base64Encoded: $0) }) {
+                        image.append(chunk)
+                    }
+                case .fileEnd where message.transferId != nil && message.transferId == imageId:
+                    if once.claim() {
+                        continuation.resume(returning: .success(
+                            DesktopClipboard(text: "", image: image, changedAt: imageChangedAt)))
+                    }
+                case .error:
+                    if once.claim() {
+                        let msg = message.message ?? "Unknown error from daemon"
+                        continuation.resume(returning: .failure(ShareSenderError.connectionFailed(msg)))
+                    }
+                default:
+                    // The daemon also broadcasts clipboard_updated to every client.
+                    break
+                }
+            }
+
+            connection.onStateChange = { state in
+                let reason: String
+                switch state {
+                case .failed(let msg): reason = msg
+                case .disconnected: reason = "The desktop closed the connection."
+                default: return
+                }
+                if once.claim() {
+                    continuation.resume(returning: .failure(ShareSenderError.connectionFailed(reason)))
+                }
+            }
+
+            connection.send(.clipboardGet())
+
+            // An image takes as long as it takes; only silence times out.
+            Task {
+                while !idle.idle(for: clipboardReplyTimeoutSeconds) {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+                if once.claim() {
+                    continuation.resume(returning: .failure(ShareSenderError.timeout))
+                }
+            }
+        }
+
+        connection.onMessage = nil
+        connection.onStateChange = nil
+        connection.disconnect()
+        return result
     }
 
     // MARK: - Private — Connection
