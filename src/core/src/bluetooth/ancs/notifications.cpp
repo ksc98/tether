@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cctype>
 #include <map>
+#include <string_view>
 
 namespace tether::bluetooth::ancs {
 
@@ -219,9 +220,17 @@ namespace tether::bluetooth::ancs {
         return events;
     }
 
+    // The Tether app, under its own id or re-signed for a sideload (xtool prefixes the id: XTL-<id>.net.jeedup.Tether).
+    static bool is_tether_app(const std::string& app_id) {
+        const std::string_view id = app_id;
+        const std::string_view tether = APP_ID_TETHER;
+        return id == tether ||
+               (id.size() > tether.size() && id.ends_with(tether) && id[id.size() - tether.size() - 1] == '.');
+    }
+
     bool should_show_desktop_popup(const Notification& notification) {
         return !notification.pre_existing && notification.app_id != APP_ID_MESSAGES &&
-               notification.app_id != APP_ID_TETHER;
+               !is_tether_app(notification.app_id);
     }
 
     bool clears_on_dismiss(const Notification& notification) {
