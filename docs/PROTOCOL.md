@@ -211,6 +211,20 @@ For local Unix clients, `tetherd` returns `file_status` once the stream has been
 }
 ```
 
+### `speed_test` (Client -> Daemon), `speed_test_ack`, `speed_test_payload` (Daemon -> Client)
+
+**Description**: Paired TLS sessions only. Measures the link; nothing is stored. Each request carries a `seq` that the
+reply echoes, so a client can keep several in flight.
+
+- Upload: `{"command": "speed_test", "seq": 3, "data": "<base64>"}`. The daemon counts the decoded bytes and answers
+  `{"command": "speed_test_ack", "seq": 3, "bytes": 524288}`.
+- Download: `{"command": "speed_test", "seq": 4, "bytes": 1048576}`. The daemon answers
+  `{"command": "speed_test_payload", "seq": 4, "data": "<base64>"}` with that many bytes, at most 8 MiB. `bytes: 0`
+  is a plain round trip.
+
+The iOS app's Speed Test card runs about ten seconds: five empty exchanges for the round trip (median), then four
+seconds each of continuous 512 KiB uploads and 1 MiB downloads, three in flight, and reports raw bytes before base64.
+
 ---
 
 ## 3. Device Pairing (TLS + fingerprint pinning)

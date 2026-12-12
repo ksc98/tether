@@ -1,4 +1,5 @@
 #include "net_internal.hpp"
+#include "tether/base64.hpp"
 #include "tether/bluetooth/pairing.hpp"
 #include "tether/core.hpp"
 #include "tether/crypto.hpp"
@@ -21,6 +22,7 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <openssl/err.h>
+#include <random>
 #include <string>
 #include <sys/socket.h>
 #include <sys/wait.h>
@@ -742,6 +744,29 @@ namespace tether {
         return Reply::Sent;
     }
 
+    // Link measurement for the phone. With "data" it is an upload: the bytes are
+    // counted and acknowledged. With "bytes" it is a download: that many bytes
+    // come back. Nothing is stored.
+    static Reply speed_test(SSL* ssl, const nlohmann::json& message) {
+        constexpr size_t SPEED_TEST_MAX_BYTES = 8u * 1024 * 1024;
+        nlohmann::json reply{{"seq", message.value("seq", 0)}};
+        if (message.contains("data") && message["data"].is_string()) {
+            reply["command"] = "speed_test_ack";
+            reply["bytes"] = base64_decode(message["data"].get<std::string>()).size();
+        } else {
+            const size_t bytes =
+                std::min<size_t>(message.value("bytes", static_cast<size_t>(0)), SPEED_TEST_MAX_BYTES);
+            std::vector<unsigned char> payload(bytes);
+            std::mt19937 rng(static_cast<unsigned>(bytes));
+            for (auto& b : payload)
+                b = static_cast<unsigned char>(rng());
+            reply["command"] = "speed_test_payload";
+            reply["data"] = base64_encode(payload);
+        }
+        send_json(ssl, reply);
+        return Reply::Sent;
+    }
+
     Reply TcpServer::handle_message(int client_fd, Session& session, nlohmann::json& message, size_t consumed) {
         if (!connected_remote_clients[client_fd].paired)
             return session.initiated ? handle_pairing_verdict(client_fd, session, message)
@@ -758,6 +783,8 @@ namespace tether {
             return send_clipboard(client_fd, session.ssl);
         if (command == "file_start" || command == "file_chunk" || command == "file_end")
             return receive_file(client_fd, session.ssl, session.clipboard_image, command, message);
+        if (command == "speed_test")
+            return speed_test(session.ssl, message);
         if (command == "open_url" && message.contains("content") && message["content"].is_string()) {
             open_web_url(message["content"].get<std::string>());
             return Reply::Ok;
