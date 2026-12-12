@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <poll.h>
@@ -25,6 +26,12 @@ namespace tether {
 
     namespace {
         std::atomic<bool> g_idle{false};
+
+        int64_t now_ms() {
+            return std::chrono::duration_cast<std::chrono::milliseconds>(
+                       std::chrono::system_clock::now().time_since_epoch())
+                .count();
+        }
     } // namespace
 
     bool wayland_idle() { return g_idle; }
@@ -328,6 +335,8 @@ namespace tether {
                     cached_clipboard_ = data;
                     cached_clipboard_image_.clear();
                 }
+                if (changed)
+                    clipboard_changed_at_ms_ = now_ms();
             }
             if (!changed)
                 return;
@@ -357,6 +366,7 @@ namespace tether {
             std::lock_guard<std::mutex> lock(clip_mutex_);
             cached_clipboard_ = trimmed;
             cached_clipboard_image_.clear();
+            clipboard_changed_at_ms_ = now_ms();
         }
         if (clipboard_) {
             clipboard_->copy(text);
@@ -371,6 +381,7 @@ namespace tether {
             std::lock_guard<std::mutex> lock(clip_mutex_);
             cached_clipboard_image_ = png;
             cached_clipboard_.clear();
+            clipboard_changed_at_ms_ = now_ms();
         }
         if (clipboard_) {
             clipboard_->copy_image(png);
@@ -387,6 +398,11 @@ namespace tether {
     std::string WaylandContext::get_clipboard_image() {
         std::lock_guard<std::mutex> lock(clip_mutex_);
         return cached_clipboard_image_;
+    }
+
+    int64_t WaylandContext::clipboard_changed_at() {
+        std::lock_guard<std::mutex> lock(clip_mutex_);
+        return clipboard_changed_at_ms_;
     }
 
 } // namespace tether

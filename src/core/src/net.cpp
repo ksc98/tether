@@ -26,6 +26,7 @@
 #include "tether/otp.hpp"
 #include "tether/paths.hpp"
 #include "tether/service.hpp"
+#include "tether/wayland.hpp"
 
 namespace tether {
 
@@ -302,7 +303,8 @@ namespace tether {
         return 0;
     }
 
-    std::vector<std::string> clipboard_image_messages(const std::string& png, const std::string& kind) {
+    std::vector<std::string>
+    clipboard_image_messages(const std::string& png, const std::string& kind, int64_t changed_at) {
         constexpr size_t CHUNK_BYTES = 512 * 1024;
         if (png.size() > CLIPBOARD_IMAGE_MAX_BYTES) {
             debug::log(WARN, "clipboard image of {} bytes exceeds the transfer cap; not sent", png.size());
@@ -317,6 +319,8 @@ namespace tether {
         nlohmann::json start{{"command", "file_start"}, {"filename", "clipboard.png"}, {"transfer_id", id}};
         start["size"] = png.size();
         start["clipboard"] = kind;
+        if (changed_at)
+            start["changed_at"] = changed_at;
         std::vector<std::string> out{start.dump()};
         for (size_t off = 0, idx = 0; off < png.size(); off += CHUNK_BYTES, ++idx) {
             const size_t len = std::min(CHUNK_BYTES, png.size() - off);
@@ -326,6 +330,12 @@ namespace tether {
         }
         out.push_back(nlohmann::json{{"command", "file_end"}, {"transfer_id", id}}.dump());
         return out;
+    }
+
+    nlohmann::json clipboard_content_reply() {
+        return {{"command", "clipboard_content"},
+                {"content", g_wayland->get_clipboard()},
+                {"changed_at", g_wayland->clipboard_changed_at()}};
     }
 
     void broadcast_clipboard_image(const std::string& png, int exclude_fd) {
