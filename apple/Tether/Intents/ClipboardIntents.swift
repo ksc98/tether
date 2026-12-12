@@ -161,6 +161,7 @@ struct SyncClipboardIntent: AppIntent {
         // deserves.
         if desktopChanged, !desktop.isEmpty, desktop.key != phone.key {
             remember(desktop)
+            await desktop.pulled()
             return desktop.file
         }
 
@@ -272,7 +273,7 @@ enum ClipboardContent {
         }
     }
 
-    // Sets the desktop clipboard to this.
+    // Sets the desktop clipboard to this and records it.
     func push() async throws {
         let payload: SharePayload
         switch self {
@@ -282,6 +283,41 @@ enum ClipboardContent {
         if case .failure(let error) = await ShareSender.send(payload) {
             throw ClipboardIntentError.failed(error.localizedDescription)
         }
+        record(source: .local(Self.phoneName()))
+    }
+
+    // Records this as having come from the desktop.
+    func pulled() async {
+        record(source: .remote(Self.desktopName()))
+    }
+
+    // Into the app's clipboard history, the same list the Clipboard tab shows.
+    private func record(source: ClipboardEntry.ClipboardSource) {
+        switch self {
+        case .text(let text):
+            ClipboardHistory.shared.add(ClipboardEntry(content: text, timestamp: Date(), source: source))
+        case .image(let png):
+            let size = ByteCountFormatter.string(fromByteCount: Int64(png.count), countStyle: .file)
+            ClipboardHistory.shared.add(ClipboardEntry(content: "Image, \(size)", timestamp: Date(), source: source, image: png))
+        }
+    }
+
+    // This phone's name as the pairing store has it.
+    private static func phoneName() -> String {
+        let certificates = CertificateManager()
+        certificates.initialize()
+        return certificates.localDeviceName
+    }
+
+    // The desktop's name as the pairing store has it.
+    private static func desktopName() -> String {
+        let certificates = CertificateManager()
+        certificates.initialize()
+        if let fingerprint = certificates.lastConnectedFingerprint,
+           let name = certificates.knownHosts[fingerprint] {
+            return name
+        }
+        return "Desktop"
     }
 }
 

@@ -34,7 +34,7 @@ enum AppTab: Hashable {
 
 // A clipboard history entry.
 // The kind of device on the other end, from its `hello`. tetherd sends none.
-enum PeerKind {
+enum PeerKind: String, Codable {
     case desktop, phone, tablet
 
     init(device: String?) {
@@ -68,7 +68,7 @@ enum PeerKind {
 }
 
 struct ClipboardEntry: Identifiable {
-    let id = UUID()
+    var id = UUID()
     let content: String
     let timestamp: Date
     let source: ClipboardSource
@@ -183,8 +183,10 @@ final class TetherViewModel {
     // What the connected peer is: tetherd, or another Tether app.
     private(set) var peerKind: PeerKind = .desktop
 
-    // Clipboard history (most recent first).
-    private(set) var clipboardHistory: [ClipboardEntry] = []
+    // Clipboard history (most recent first), shared with the Shortcuts actions
+    // and kept across launches.
+    let history = ClipboardHistory.shared
+    var clipboardHistory: [ClipboardEntry] { history.entries }
 
     // Active file transfers.
     private(set) var activeTransfers: [FileTransfer] = []
@@ -481,14 +483,15 @@ final class TetherViewModel {
     private func sendClipboardText(_ text: String) {
         connection.send(.clipboardSet(text))
         noteSynced(text: text)
+        history.add(ClipboardEntry(content: text, timestamp: Date(), source: .local(certificateManager.localDeviceName)))
+    }
 
-        let localName = certificateManager.localDeviceName
-        let entry = ClipboardEntry(content: text, timestamp: Date(), source: .local(localName))
-        clipboardHistory.insert(entry, at: 0)
-
-        // Keep the history manageable
-        if clipboardHistory.count > 50 {
-            clipboardHistory = Array(clipboardHistory.prefix(50))
+    // Sends an entry from the history to the peer's clipboard.
+    func sendToPeer(_ entry: ClipboardEntry) {
+        if let png = entry.image {
+            sendClipboardImage(png)
+        } else {
+            sendClipboardText(entry.content)
         }
     }
 
@@ -507,11 +510,8 @@ final class TetherViewModel {
         noteSynced(image: png)
 
         let size = ByteCountFormatter.string(fromByteCount: Int64(png.count), countStyle: .file)
-        let entry = ClipboardEntry(content: "Image, \(size)", timestamp: Date(), source: .local(certificateManager.localDeviceName), image: png)
-        clipboardHistory.insert(entry, at: 0)
-        if clipboardHistory.count > 50 {
-            clipboardHistory = Array(clipboardHistory.prefix(50))
-        }
+        history.add(ClipboardEntry(
+            content: "Image, \(size)", timestamp: Date(), source: .local(certificateManager.localDeviceName), image: png))
     }
 
     // Answer a peer's clipboard_get the way tetherd does: an image as a "content" transfer
@@ -1064,19 +1064,11 @@ final class TetherViewModel {
         connectedDeviceName = nil
     }
 
-    // Adds a peer's clipboard text or image to the history, unless it repeats the newest entry.
-    // A doorbell tap can deliver the same copy twice: the "updated" push the app received
-    // after a background wake, then the "content" answering the tap's request.
+    // Adds a peer's clipboard text or image to the history; ClipboardHistory skips a repeat of
+    // the newest entry, which a doorbell tap can deliver twice.
     private func recordRemoteClipboard(_ content: String, image: Data? = nil, from sender: Sender) {
-        if let newest = clipboardHistory.first, newest.image == image, image != nil || newest.content == content {
-            return
-        }
-        let entry = ClipboardEntry(
-            content: content, timestamp: Date(), source: .remote(sender.name), image: image, peer: sender.kind)
-        clipboardHistory.insert(entry, at: 0)
-        if clipboardHistory.count > 50 {
-            clipboardHistory = Array(clipboardHistory.prefix(50))
-        }
+        history.add(ClipboardEntry(
+            content: content, timestamp: Date(), source: .remote(sender.name), image: image, peer: sender.kind))
     }
 
     // `from` is nil for the main connection. Side sessions were checked as paired on accept.
@@ -1128,11 +1120,7 @@ final class TetherViewModel {
         case .newOtp:
             if let code = message.otp, !code.isEmpty {
                 noteSynced(text: code)
-                let entry = ClipboardEntry(content: code, timestamp: Date(), source: .remote(sender.name), peer: sender.kind)
-                clipboardHistory.insert(entry, at: 0)
-                if clipboardHistory.count > 50 {
-                    clipboardHistory = Array(clipboardHistory.prefix(50))
-                }
+                history.add(ClipboardEntry(content: code, timestamp: Date(), source: .remote(sender.name), peer: sender.kind))
                 copyToLocalClipboard(code)
             }
 
@@ -1362,12 +1350,15 @@ extension TetherViewModel {
         vm.appState = .connected
         vm.connectedDeviceName = "Arch btw Linux"
         
-        vm.clipboardHistory = [
+        let samples = [
             ClipboardEntry(content: "https://developer.apple.com/app-store/connect/", timestamp: Date(), source: .remote(vm.connectedDeviceName!)),
             ClipboardEntry(content: "func buildAwesomeApp() async throws -> Success", timestamp: Date().addingTimeInterval(-300), source: .local("iPhone")),
             ClipboardEntry(content: "Meeting notes:\n- Review App Store designs\n- Approve new icon\n- Push v1.0", timestamp: Date().addingTimeInterval(-3600), source: .remote(vm.connectedDeviceName!)),
             ClipboardEntry(content: "9A1B-2C3D-4E5F-6G7H", timestamp: Date().addingTimeInterval(-86400), source: .local("iPhone"))
         ]
+        for entry in samples.reversed() {
+            vm.history.add(entry)
+        }
         
         vm.activeTransfers = [
             FileTransfer(id: "1", filename: "App_Store_Assets.zip", totalSize: 24_500_000, direction: .outgoing, bytesTransferred: 18_200_000, isComplete: false)
