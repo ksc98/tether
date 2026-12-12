@@ -274,6 +274,22 @@ TEST(BluetoothConfig, VersionedFileKeepsTheStoredChoice) {
     EXPECT_TRUE(on.ancs_content_enabled);
 }
 
+// A config written before the switches existed keeps message and contact sync on.
+TEST(BluetoothConfig, MessagesAndContactsDefaultOn) {
+    const Config config = deserialize_config(R"({"config_version": 2})");
+    EXPECT_TRUE(config.messages_enabled);
+    EXPECT_TRUE(config.contacts_enabled);
+}
+
+TEST(BluetoothConfig, MessagesAndContactsOffRoundTrip) {
+    Config config;
+    config.messages_enabled = false;
+    config.contacts_enabled = false;
+    const Config back = deserialize_config(serialize_config(config));
+    EXPECT_FALSE(back.messages_enabled);
+    EXPECT_FALSE(back.contacts_enabled);
+}
+
 TEST(BluetoothConfig, MutedAppsRoundTrip) {
     Config config;
     config.muted_apps["org.whispersystems.signal"] = "Signal";

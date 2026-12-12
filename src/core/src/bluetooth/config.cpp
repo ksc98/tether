@@ -87,6 +87,8 @@ namespace tether::bluetooth {
         j["app_icons_enabled"] = config.app_icons_enabled;
         j["group_messages_enabled"] = config.group_messages_enabled;
         j["calls_enabled"] = config.calls_enabled;
+        j["messages_enabled"] = config.messages_enabled;
+        j["contacts_enabled"] = config.contacts_enabled;
         j["enabled"] = config.enabled;
         j["adapter"] = config.adapter;
         j["retention"] = to_string(config.retention);
@@ -126,6 +128,8 @@ namespace tether::bluetooth {
             config.app_icons_enabled = j.value("app_icons_enabled", false);
             config.group_messages_enabled = j.value("group_messages_enabled", false);
             config.calls_enabled = j.value("calls_enabled", false);
+            config.messages_enabled = j.value("messages_enabled", true);
+            config.contacts_enabled = j.value("contacts_enabled", true);
             config.enabled = j.value("enabled", true);
             config.adapter = j.value("adapter", "");
             config.retention = retention_from_string(j.value("retention", "encrypted"));

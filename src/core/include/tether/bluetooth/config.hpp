@@ -60,6 +60,10 @@ namespace tether::bluetooth {
         // Call control over HFP, through whichever stack owns the profile:
         // BlueZ's own hfp, or PipeWire's, which also works with call audio.
         bool calls_enabled = false;
+        // Message sync (MAP) and contact sync (PBAP). Off, the daemon never opens the
+        // session, as if the profile were released by hand, and that survives a restart.
+        bool messages_enabled = true;
+        bool contacts_enabled = true;
         // When off, supervision runs against no device, so the daemon stops re-dialling
         bool enabled = true;
         // Controller to use, "hci1" or its address. Empty picks the first

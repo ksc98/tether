@@ -1189,6 +1189,9 @@ namespace tether::bluetooth {
         state_->lock_on_away = config.lock_on_away;
         state_->lock_away_seconds = config.lock_away_seconds;
         state_->yield_when_inactive = config.yield_when_inactive;
+        // A profile switched off in the config is held like one released by hand.
+        state_->hold_map = !config.messages_enabled;
+        state_->hold_pbap = !config.contacts_enabled;
         // Read the controller's capability here rather than letting each caller
         // latch its own copy. At startup BlueZ may not have finished enumerating
         // the adapter, and its free advertising-instance count drops to zero
