@@ -336,6 +336,14 @@ TEST(AncsNotifications, SuppressesDesktopPopupsForMessages) {
     tether.app_id = "net.jeedup.Tether";
     EXPECT_FALSE(should_show_desktop_popup(tether)) << "the app's tap-to-copy echoes this computer's clipboard";
 
+    Notification sideloaded;
+    sideloaded.app_id = "XTL-ABCD1234.net.jeedup.Tether";
+    EXPECT_FALSE(should_show_desktop_popup(sideloaded)) << "a re-signed sideload build is the same app";
+
+    Notification lookalike;
+    lookalike.app_id = "com.evilnet.jeedup.Tether";
+    EXPECT_TRUE(should_show_desktop_popup(lookalike));
+
     Notification other;
     other.app_id = "com.example.chat";
     EXPECT_TRUE(should_show_desktop_popup(other));
