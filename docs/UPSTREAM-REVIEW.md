@@ -10,6 +10,85 @@ Verdicts: **absorb** (take as is), **absorb, with fix** (take it, fork carries
 a fix noted below and meant for upstream), **keep ours** (upstream's version is
 not taken, reason given).
 
+## 2026-12-15: `303c37a` → `42f9c44` (19 commits, 14 non-merge, 106 files)
+
+Upstream v0.3.10: five refactors that split the daemon's biggest files, a
+headless test suite, and six fixes. No fork commit was dropped. Eight fork
+commits applied unchanged; two had their daemon code moved into the split
+files (below).
+
+Read, because they touch what the fork touches:
+
+- `ceeac08` (split `net.cpp`, commands dispatched from a table), in the
+  resulting files where the fork's code lands rather than as a diff:
+  `net_internal.hpp`, the TLS handlers in `tcp_server.cpp` (`send_json`,
+  `send_clipboard`, `handle_message`) and the Unix-socket table in
+  `unix_commands.cpp` (`reply_with`, `clipboard_get`, `clipboard_send`);
+- `3eec1bd` (an offer with no MIME types could abort the daemon), in full;
+- `f1bdae7` (tetherd started before the user session), the `wayland.cpp`
+  half in full;
+- `b178592` (invalid UTF-8 replaced when writing JSON), the `net.cpp`,
+  `net.hpp`, `tcp_server.cpp`, `unix_commands.cpp` and `connection.cpp`
+  hunks.
+
+Seen only where the fork's lines sat: `c947951` (split `connection.cpp`),
+into which the `messages_enabled` / `contacts_enabled` holds merged without
+a conflict, in `ConnectionManager::start_locked`. Skimmed by title and
+diffstat: `40a611e` (headless tests), `aa30e42` (shared helpers), `4094b04`
+(CLI option table), `57dd85e` (the daemon's startup list), `341d481` (group
+messages against wall-clock time), `cd1ad47` (CLI errors on a dead daemon,
+contacts lock), `96f54f2` (LE diagnostics), the regenerated pot and the
+version bump. None of them touches the clipboard protocol, the speed test
+or the ANCS match.
+
+Tests, at the top of `kyle` only (the layers were not built one by one):
+release preset, `ctest`, 749 tests, all pass serially, three of them the
+fork's; 4 `X11ClipboardLive.*` skip without `TETHER_TEST_X11_DISPLAY`. A
+first run with `-j16`, while another build loaded the machine, failed 9
+`HeadlessRuntime.*` / `DialogRejection.*` tests with "daemon did not start";
+cause not isolated, and they pass serially. No pristine upstream build was
+compared this time. iOS: `kyle`'s `apple/` tree is the same as before the
+rebase (upstream changed nothing there), so the app build is unaffected and
+was not rerun. Nothing was tried on the phone.
+
+### `ceeac08` split `net.cpp`, dispatch from a table — absorb, fork ported
+
+- **`changed_at` (layer 1)**: `clipboard_image_messages` keeps its
+  `changed_at` argument in `net.cpp`. The shared text reply,
+  `clipboard_content_reply()`, now returns the JSON object, is declared in
+  `net_internal.hpp`, and is answered with `reply_with` in
+  `unix_commands.cpp` and `send_json` in `tcp_server.cpp`'s
+  `send_clipboard`, which also passes `changed_at` to the image reply.
+  `net.cpp` now includes `wayland.hpp` for `g_wayland`.
+- **Speed test (layer 4)**: the `speed_test` branch of the old TLS
+  `if`-chain is now a `speed_test()` handler in `tcp_server.cpp`, dispatched
+  from `handle_message` after the file-transfer commands. Same replies,
+  written with `send_json`.
+
+### `c947951` split `connection.cpp` — absorb
+
+The fork's two config holds sit where they did, beside the other settings
+read from the config at start.
+
+### `b178592` invalid UTF-8 replaced in JSON — absorb
+
+`reply_with` and the TLS `send_json` now write through `dump_lossy`, so the
+fork's `clipboard_get` reply, which carries clipboard text, is covered with
+no change of its own.
+
+### `3eec1bd` clipboard offers without MIME types — absorb
+
+One `PendingOffer` map replaces two maps that could fall out of step. The
+callback into `attach_clipboard()`, where the `changed_at` stamp sits, is
+unchanged.
+
+### `f1bdae7` tetherd before the user session — absorb
+
+`WaylandContext` retries X11 when the compositor is up but XWayland is not,
+probes X sockets before `XOpenDisplay`, and reads mutter's `XAUTHORITY`
+cookie. The clipboard cache and its callback are unchanged, so `changed_at`
+behaves as before on either backend.
+
 ## 2026-12-12: `434292a` → `303c37a` (60 commits, 37 non-merge, 121 files)
 
 Rebased onto upstream v0.3.9 plus 30 commits, up to #403, then restacked
