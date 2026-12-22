@@ -208,6 +208,8 @@ final class TetherViewModel {
         guard !speedTestRunning, case .connected = appState else { return }
         speedTestRunning = true
         speedTestError = nil
+        // A failed run shows its error, not the numbers of the run before it.
+        speedTestResult = nil
         speedTestProgress = 0
         speedTestLiveRate = 0
 
@@ -299,6 +301,9 @@ final class TetherViewModel {
     // Sends one speed test message and waits for the reply with the same seq.
     private func speedTestExchange(_ message: TetherMessage) async throws -> TetherMessage {
         let seq = message.seq ?? 0
+        // Nothing answers a message sent without a session, or for a run that already failed.
+        try Task.checkCancellation()
+        guard case .connected = connection.state else { throw SpeedTestError.disconnected }
         return try await withCheckedThrowingContinuation { continuation in
             speedTestWaiters[seq] = continuation
             connection.send(message)
@@ -315,9 +320,24 @@ final class TetherViewModel {
         waiting.resume(returning: message)
     }
 
+    // The session the replies would have come over is gone.
+    private func failSpeedTest() {
+        let waiters = speedTestWaiters
+        speedTestWaiters.removeAll()
+        for waiting in waiters.values {
+            waiting.resume(throwing: SpeedTestError.disconnected)
+        }
+    }
+
     enum SpeedTestError: LocalizedError {
         case timeout
-        var errorDescription: String? { "The desktop did not answer in time." }
+        case disconnected
+        var errorDescription: String? {
+            switch self {
+            case .timeout: "The desktop did not answer in time."
+            case .disconnected: "The connection dropped during the test."
+            }
+        }
     }
 
     // Overall connection state.
@@ -928,6 +948,8 @@ final class TetherViewModel {
 
         connection.onStateChange = { [weak self] state in
             guard let self else { return }
+            // Any change, a replacement session included, ends the one a test runs on.
+            self.failSpeedTest()
             switch state {
             case .connected(let isInbound):
                 if let expected = self.autoConnectingFingerprint, !isInbound,
