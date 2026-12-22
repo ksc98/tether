@@ -10,6 +10,50 @@ Verdicts: **absorb** (take as is), **absorb, with fix** (take it, fork carries
 a fix noted below and meant for upstream), **keep ours** (upstream's version is
 not taken, reason given).
 
+## 2026-12-21: `42f9c44` → `4331175` (30 commits, 16 non-merge, 85 files)
+
+Upstream v0.3.11: mostly Bluetooth reconnect fixes, a Bluetooth-only mode and
+log rotation. All 11 fork commits applied without a conflict and unchanged
+(`git range-diff` reads `=` for each). No fork commit was dropped.
+
+Read, the `src/core` and `src/daemon` hunks unless noted:
+
+- `5277614` (ANCS solicitation at 20 ms for 30 s, then 760 ms);
+- `b3c6e64` (solicit again when LE is up without a live ANCS subscription);
+- `61e700d` (pairing always starts connect-first; `auth_strategy` leaves the
+  config);
+- `dd08a8d`, `e63b0cf` (status and a popup when messages stall);
+- `1ef95fe`, `e1ff4b0` (one obexd connection per profile, dropped sessions
+  reopened);
+- `2ab0dcd` (`lan_scope: off`), without the CLI, GTK and TUI halves;
+- `e0bbb07` (a line that is not JSON gets no answer);
+- `03e4a48` (log rotation, less personal data in the log), in `main.cpp`,
+  `net.cpp`, `tcp_server.cpp`, `file_transfer.cpp` and `connection.cpp`;
+- `2d5277b` (iOS: TLS identity recovered after a locked relaunch), most of the
+  diff; `60e7b7a` (Xcode project settings).
+
+Skimmed by title and diffstat: `df3e7cb` (GTK window size), `ea0f6b5` (browser
+extension OTP boxes), `668a185` and `4208fbd` (version bumps), translations.
+
+Verdict for all: **absorb**. Where they meet the fork:
+
+- **Message and contact switches (layer 5)**: `obex_unanswered()` treats a held
+  profile as not wanted, so `messages_enabled` / `contacts_enabled` = false do
+  not raise the new "iPhone messages are not arriving" popup.
+- **Clipboard with the app closed**: with `lan_scope` off the doorbell service
+  is not published either. The default stays `trusted`.
+- **First start deletes the old log**: `maintain_log()` unlinks a `tetherd.log`
+  that group or others can read, which every log from before this version is.
+  Copy it first if its history matters. Later logs rotate at 5 MB to
+  `tetherd.log.1`.
+
+Not covered by upstream: a failed Classic connect still writes
+`PreferredBearer=bredr`, and only a settled Classic link hands it back to `le`.
+
+Tests, at the top of the branch only: release preset, `ctest`, 768 tests, all
+pass; 4 `X11ClipboardLive.*` skip without `TETHER_TEST_X11_DISPLAY`. The
+headless and dialog tests ran serially, the rest with `-j12`.
+
 ## 2026-12-15: `303c37a` → `42f9c44` (19 commits, 14 non-merge, 106 files)
 
 Upstream v0.3.10: five refactors that split the daemon's biggest files, a
