@@ -427,6 +427,39 @@ TEST(BearerSupervisor, HandsTheBearerPreferenceBackToLeOnceClassicSettles) {
     EXPECT_EQ(ops.bearer_writes.size(), 1u);
 }
 
+// With nothing to run over BR/EDR a dial only makes the phone connect and drop, over and over.
+TEST(BearerSupervisor, LeavesClassicAloneWhenNothingUsesIt) {
+    FakeBearer ops;
+    ops.classic_succeeds = false;
+    ops.bearer_pref = "bredr";
+    BearerSupervisor sup(ops, false);
+    sup.set_classic_wanted(false);
+
+    for (int64_t now = 0; now < 1000; now += BEARER_POLL_SECONDS)
+        sup.tick(now);
+    EXPECT_EQ(ops.classic_attempts, 0);
+    EXPECT_EQ(ops.bearer_writes, std::vector<std::string>{"le"}) << "a pinned bond refuses the phone's LE link";
+
+    ops.le = true;
+    sup.tick(1000);
+    EXPECT_TRUE(sup.status().le_connected);
+    EXPECT_EQ(ops.classic_attempts, 0);
+
+    sup.set_classic_wanted(true);
+    sup.tick(1001);
+    EXPECT_EQ(ops.classic_attempts, 1);
+}
+
+TEST(BearerSupervisor, DoesNotUnpinTheBondOverADialInFlightWhenClassicIsUnused) {
+    FakeBearer ops;
+    ops.bearer_pref = "bredr";
+    ops.outstanding = true;
+    BearerSupervisor sup(ops, false);
+    sup.set_classic_wanted(false);
+    sup.tick(0);
+    EXPECT_TRUE(ops.bearer_writes.empty());
+}
+
 // Writing the property under a dial in flight is what cancelled the connect as
 // le-connection-abort-by-local.
 TEST(BearerSupervisor, DoesNotWriteTheBearerPreferenceOverADialInFlight) {

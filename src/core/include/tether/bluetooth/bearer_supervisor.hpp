@@ -124,9 +124,9 @@ namespace tether::bluetooth {
     // from track_ancs_absence(). Never solicit over a dial still in flight:
     // that is what aborted the connect once per cycle.
     inline bool
-        should_solicit_ancs(bool ancs_enabled, const BearerStatus& bearer, int64_t now, int64_t ancs_absent_since) {
+        should_solicit_ancs(bool le_wanted, const BearerStatus& bearer, int64_t now, int64_t ancs_absent_since) {
         const bool link_dead = ancs_absent_since >= 0 && now - ancs_absent_since >= ANCS_ABSENT_GRACE_SECONDS;
-        return ancs_enabled && bearer.le_available && !bearer.le_dialling && (!bearer.le_connected || link_dead);
+        return le_wanted && bearer.le_available && !bearer.le_dialling && (!bearer.le_connected || link_dead);
     }
 
     // When the LE link was first seen up with no ANCS subscription, or -1 while
@@ -184,6 +184,10 @@ namespace tether::bluetooth {
 
         void set_ancs_enabled(bool enabled);
         void set_calls_enabled(bool enabled);
+        // Whether anything here uses BR/EDR. When nothing does, it is never dialled: a
+        // host with no profile for the phone gets a link the phone drops again in seconds,
+        // and dialling pins the bond away from LE.
+        void set_classic_wanted(bool wanted);
         const BearerStatus& status() const { return status_; }
 
     private:
@@ -196,6 +200,7 @@ namespace tether::bluetooth {
         BearerOps& ops_;
         bool ancs_enabled_ = true;
         bool calls_enabled_ = false;
+        bool classic_wanted_ = true;
 
         BearerStatus status_;
         int classic_failures_ = 0;

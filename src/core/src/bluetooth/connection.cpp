@@ -16,6 +16,7 @@
 #include "tether/bluetooth/removed_threads.hpp"
 #include "tether/log.hpp"
 #include "tether/net.hpp"
+#include "tether/net_trust.hpp"
 #include "tether/secret_store.hpp"
 #include "tether/session_lock.hpp"
 #include <tether/i18n.hpp>
@@ -485,6 +486,8 @@ namespace tether::bluetooth {
         ConnectionManager::CallsFn on_calls;
         std::atomic<bool> calls_wanted{false};
         bool calls_enabled = false;
+        // Whether the config asks for anything besides calls that runs over BR/EDR.
+        bool classic_profiles_wanted = true;
         // Last published call list. The mutex also serialises on_calls: the supervisor tick and
         // refresh_calls() both publish.
         nlohmann::json last_calls;
@@ -1125,6 +1128,7 @@ namespace tether::bluetooth {
 
             const bool obex_up = profiles->status().map_open || profiles->status().pbap_open;
 
+            bearers->set_classic_wanted(classic_profiles_wanted || calls_enabled);
             bearers->tick(now, obex_up, obex_unanswered(profiles->status()));
             const bool present = bearers->status().device_present;
             const bool link_ready = bearers->status().classic_connected;
@@ -1152,7 +1156,12 @@ namespace tether::bluetooth {
 
             supervise_away_lock(now, obex_up);
 
-            supervise_ancs_solicitation(*monitor, should_solicit_ancs(ancs_enabled, bearer, now, ancs_absent_since));
+            // The clipboard doorbell rides LE too, and the solicitation is what makes the
+            // phone open that link, so it goes out with mirroring off as well.
+            const bool le_wanted =
+                ancs_enabled || (clipboard_auto_share() && !lan_off() && !hold_ancs.load() && ancs_available());
+            supervise_ancs_solicitation(
+                *monitor, should_solicit_ancs(le_wanted, bearer, now, ancs_enabled ? ancs_absent_since : -1));
 
             // publish() drops a payload identical to the last one, so refreshing
             // every tick costs nothing and cannot miss a transition.
@@ -1218,6 +1227,8 @@ namespace tether::bluetooth {
         // A profile switched off in the config is held like one released by hand.
         state_->hold_map = !config.messages_enabled;
         state_->hold_pbap = !config.contacts_enabled;
+        state_->classic_profiles_wanted =
+            config.messages_enabled || config.contacts_enabled || config.phone_audio == PhoneAudio::Here;
         // Read the controller's capability here rather than letting each caller
         // latch its own copy. At startup BlueZ may not have finished enumerating
         // the adapter, and its free advertising-instance count drops to zero

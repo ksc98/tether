@@ -109,6 +109,8 @@ namespace tether::bluetooth {
 
     void BearerSupervisor::set_calls_enabled(bool enabled) { calls_enabled_ = enabled; }
 
+    void BearerSupervisor::set_classic_wanted(bool wanted) { classic_wanted_ = wanted; }
+
     void BearerSupervisor::reset() {
         hfp_retry_spent_ = false;
         classic_failures_ = 0;
@@ -205,6 +207,24 @@ namespace tether::bluetooth {
             // mirroring off for a phone that is still delivering notifications.
             classic_connected_since_ = -1;
             bearer_handed_back_ = false;
+
+            if (!classic_wanted_) {
+                status_.classic_backoff = 0;
+                next_classic_attempt_ = 0;
+                classic_failures_ = 0;
+                status_.le_dialling = ops_.le_connect_outstanding();
+                // Left by an earlier dial, and nothing else would clear it: the hand-back
+                // below runs only once BR/EDR is up.
+                if (!status_.le_connected && !status_.le_dialling && ops_.preferred_bearer() == "bredr") {
+                    ops_.set_preferred_bearer("le");
+                    debug::log(INFO, "bluetooth: BR/EDR is not used; preference handed back to LE");
+                }
+                track_classic_stuck(now, false);
+                status_.reason = !status_.le_connected ? _("Connecting to the iPhone over Bluetooth...")
+                                 : ancs_enabled_       ? _("Notification mirroring is active.")
+                                                       : _("Connected. Notification mirroring is disabled.");
+                return !(status_ == previous);
+            }
 
             const int ceiling = status_.le_connected ? LE_UP_CLASSIC_BACKOFF_MAX_SECONDS : BEARER_BACKOFF_MAX_SECONDS;
 
