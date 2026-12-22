@@ -871,6 +871,40 @@ namespace {
         EXPECT_FALSE(phone.line().has_value());
     }
 
+    TEST_F(HeadlessRuntime, SpeedTestCountsAndReturnsBytesForAPairedPeer) {
+        Peer local, phone;
+        start(local);
+        connect_phone(phone);
+        EXPECT_EQ(phone.answers({{"command", "speed_test"}, {"seq", 1}, {"bytes", 16}},
+                                {{"command", "pair_request"}},
+                                "pair_pending"),
+                  "error")
+            << "an unpaired peer must not get a payload";
+        local.send({{"command", "accept_device"}, {"fingerprint", tether::Crypto::instance().get_my_fingerprint()}});
+        ASSERT_TRUE(local.until("accept_device_result").value("connected", false));
+        ASSERT_EQ(phone.until("pair_accepted").value("command", ""), "pair_accepted");
+
+        // Several in flight, as the app sends them: each reply carries its own seq.
+        const std::vector<unsigned char> chunk(512 * 1024, 0xA7);
+        phone.send({{"command", "speed_test"}, {"seq", 7}, {"data", tether::base64_encode(chunk)}});
+        phone.send({{"command", "speed_test"}, {"seq", 8}, {"bytes", 1024 * 1024}});
+        phone.send({{"command", "speed_test"}, {"seq", 9}, {"bytes", 0}});
+
+        EXPECT_EQ(phone.until("speed_test_ack"),
+                  json({{"command", "speed_test_ack"}, {"seq", 7}, {"bytes", chunk.size()}}));
+        const auto download = phone.until("speed_test_payload");
+        EXPECT_EQ(download.value("seq", 0), 8);
+        EXPECT_EQ(tether::base64_decode(download.value("data", "")).size(), 1024u * 1024);
+        const auto ping = phone.until("speed_test_payload");
+        EXPECT_EQ(ping.value("seq", 0), 9);
+        EXPECT_EQ(ping.value("data", "missing"), "");
+
+        phone.send({{"command", "speed_test"}, {"seq", 10}, {"bytes", 64 * 1024 * 1024}});
+        const auto capped = phone.until("speed_test_payload");
+        EXPECT_EQ(capped.value("seq", 0), 10);
+        EXPECT_EQ(tether::base64_decode(capped.value("data", "")).size(), 8u * 1024 * 1024);
+    }
+
     TEST_F(HeadlessRuntime, LanScopeOffNeverOpensThePort) {
         env["TETHER_LAN_SCOPE"] = "off";
         Peer local;
