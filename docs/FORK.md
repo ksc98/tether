@@ -19,6 +19,7 @@ the fork-only layer sits on top. CI builds from `kyle`.
 | 3 | `clipboard-history` | the app's clipboard history kept across launches, shared with the Shortcuts actions; repeats move to the top, 200 entries; search, swipe to delete, Clear, Share/Send menu, shown while disconnected | `ios: clipboard history kept across launches, with search and per-entry actions` |
 | 4 | `speed-test` | daemon `speed_test`, the Dashboard card; PROTOCOL.md | `speed test over the Wi-Fi session` |
 | 5 | `bluetooth-sync-switches` | `messages_enabled` / `contacts_enabled` in `bluetooth.json`: switch MAP or PBAP off for good (`--bt-release` lasts only until a restart) | `bluetooth: messages_enabled and contacts_enabled turn MAP and PBAP off for good` |
+| – | on top of the fork-only layer, not yet folded in | `le-only` (Bluetooth LE without BR/EDR, for the doorbell with mirroring and audio off), the iOS receive-buffer fix, speed-test fixes | `bluetooth: LE alone when nothing uses BR/EDR, and with mirroring off` |
 | 6 | fork-only | sideload CI workflow and entitlements, App Group fallback, justfile, `apple/DevBuild`, ANCS match for the sideload's bundle id, these docs | top of `kyle` |
 
 Layer 2 needs layer 1 (Sync Clipboard reads `changed_at`), and layer 3
@@ -185,11 +186,15 @@ xtool's launcher script and swiftly live under it.
 
 ## Bluetooth setup on this machine
 
-Both are host-level and survive package upgrades:
+These are host-level and survive package upgrades:
 
 - `/etc/systemd/system/bluetooth.service.d/experimental.conf` runs
   `bluetoothd --experimental`, which ANCS needs. It has to be in place before
   pairing, or the bond has no LE half.
+- The computer never takes the phone's audio: `~/.config/wireplumber/wireplumber.conf.d/51-no-phone-audio.conf`
+  leaves the speaker and headset roles out of `bluez5.roles`, and `bluetoothd` runs with
+  `--noplugin=hfp`. With messages, contacts and calls off too, nothing uses BR/EDR and the phone
+  connects over LE alone: `BR/EDR: no`, `LE: yes` is the healthy state.
 - `tether-btclass@hci0` sets the Class of Device to A/V Hands-Free after
   every `bluetooth.service` start, because iOS offers the Messages and
   Contacts toggles only to that class.
