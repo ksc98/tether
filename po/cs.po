@@ -1469,6 +1469,18 @@ msgstr ""
 "odstraňte ho na iPhonu i v tomto počítači a spárujte je znovu."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Připojování k iPhonu přes Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Zrcadlení oznámení je aktivní."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Připojeno. Zrcadlení oznámení je vypnuté."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1485,14 +1497,6 @@ msgid ""
 msgstr ""
 "Oznámení jsou připojena. Stále se pokoušíme spojit s iPhonem kvůli zprávám a "
 "kontaktům..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Připojování k iPhonu přes Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Připojeno. Zrcadlení oznámení je vypnuté."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3298,6 +3302,16 @@ msgstr "Sdílet schránku automaticky"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Vypnuto ji odesílá jen přes Odeslat schránku nebo tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "Upozornit iPhone při kopírování"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Vypnuto zastaví oznámení „Tap to copy“. Odeslat schránku a tether share upozorní i nadále."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

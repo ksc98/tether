@@ -90,6 +90,7 @@ TEST(BluetoothConfig, RoundTrips) {
     config.popup_previews_enabled = false;
     config.dismiss_clears_phone = false;
     config.clipboard_auto_share = false;
+    config.clipboard_notify_phone = false;
     config.lock_on_away = true;
     config.lock_away_seconds = 45;
     config.lock_command = "hyprlock";
@@ -120,6 +121,7 @@ TEST(BluetoothConfig, DefaultsToAncsEnabled) {
     // On by default, as macOS and KDE Connect do, and as #358 shipped it.
     EXPECT_TRUE(config.dismiss_clears_phone);
     EXPECT_TRUE(config.clipboard_auto_share);
+    EXPECT_TRUE(config.clipboard_notify_phone);
     // AirPods are not managed until asked: the channel takes one client per machine.
     EXPECT_FALSE(config.airpods_enabled);
     // Locking the screen is never assumed; logind performs it once switched on.

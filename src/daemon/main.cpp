@@ -263,14 +263,15 @@ static void share_clipboard(WaylandContext& wayland) {
         // replace bad UTF-8 instead of throwing; a clipboard
         // app can still mislabel binary as text/plain. Don't abort the daemon.
         broadcast_message(dump_lossy(j));
-        if (!text.empty())
+        if (!text.empty() && clipboard_notify_phone())
             ring_doorbell(bluetooth::RING_CLIPBOARD);
     });
     wayland.set_clipboard_image_callback([](const std::string& png) {
         if (!clipboard_auto_share())
             return;
         broadcast_clipboard_image(png);
-        ring_doorbell(bluetooth::RING_CLIPBOARD);
+        if (clipboard_notify_phone())
+            ring_doorbell(bluetooth::RING_CLIPBOARD);
     });
 }
 
@@ -442,6 +443,7 @@ static void apply_config(const bluetooth::Config& config) {
     set_popup_previews_enabled(config.popup_previews_enabled);
     set_dismiss_clears_phone(config.dismiss_clears_phone);
     set_clipboard_auto_share(config.clipboard_auto_share);
+    set_clipboard_notify_phone(config.clipboard_notify_phone);
 }
 
 // With wifi off dont advertise the gatt, so the doorbell doesnt wake the phone to dial a closed port

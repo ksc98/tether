@@ -1481,6 +1481,18 @@ msgstr ""
 "desatualizado: remova-o no iPhone e neste computador e pareie novamente."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Conectando ao iPhone por Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "O espelhamento de notificações está ativo."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Conectado. O espelhamento de notificações está desativado."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1497,14 +1509,6 @@ msgid ""
 msgstr ""
 "As notificações estão conectadas. Ainda tentando alcançar o iPhone para "
 "mensagens e contatos..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Conectando ao iPhone por Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Conectado. O espelhamento de notificações está desativado."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3327,6 +3331,16 @@ msgstr "Compartilhar a área de transferência automaticamente"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Desligado, só envia por Enviar área de transferência ou tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "Notificar o iPhone ao copiar"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Desligado, interrompe as notificações “Tap to copy”. Enviar área de transferência e tether share continuam notificando."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

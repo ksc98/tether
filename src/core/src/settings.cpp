@@ -35,6 +35,12 @@ namespace tether {
 
     void set_clipboard_auto_share(bool enabled) { g_clipboard_auto_share.store(enabled); }
 
+    static std::atomic<bool> g_clipboard_notify_phone{true};
+
+    bool clipboard_notify_phone() { return g_clipboard_notify_phone.load(); }
+
+    void set_clipboard_notify_phone(bool enabled) { g_clipboard_notify_phone.store(enabled); }
+
     bluetooth::Config update_config(const std::function<void(bluetooth::Config&)>& change) {
         auto config = bluetooth::load_config();
         change(config);

@@ -1482,6 +1482,18 @@ msgstr ""
 "computer, poi abbina di nuovo."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Connessione all'iPhone tramite Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Il mirroring delle notifiche è attivo."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Connesso. Il mirroring delle notifiche è disattivato."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1498,14 +1510,6 @@ msgid ""
 msgstr ""
 "Le notifiche sono connesse. Contatto ancora l'iPhone per messaggi e "
 "contatti..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Connessione all'iPhone tramite Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Connesso. Il mirroring delle notifiche è disattivato."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3335,6 +3339,16 @@ msgstr "Condividi gli appunti automaticamente"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Se disattivato, li invia solo con Invia appunti o tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "Avvisa l'iPhone quando copi"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Se disattivato, blocca le notifiche «Tap to copy». Invia appunti e tether share continuano ad avvisare."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

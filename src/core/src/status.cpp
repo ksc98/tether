@@ -148,6 +148,7 @@ namespace tether {
         status["popup_previews_enabled"] = config.popup_previews_enabled;
         status["dismiss_clears_phone"] = config.dismiss_clears_phone;
         status["clipboard_auto_share"] = config.clipboard_auto_share;
+        status["clipboard_notify_phone"] = config.clipboard_notify_phone;
         status["doorbell_subscribed"] = doorbell_subscribed();
         status["hide_unknown_senders"] = config.hide_unknown_senders;
         status["muted_apps"] = nlohmann::json::array();

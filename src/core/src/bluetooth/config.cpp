@@ -109,6 +109,7 @@ namespace tether::bluetooth {
         j["popup_previews_enabled"] = config.popup_previews_enabled;
         j["dismiss_clears_phone"] = config.dismiss_clears_phone;
         j["clipboard_auto_share"] = config.clipboard_auto_share;
+        j["clipboard_notify_phone"] = config.clipboard_notify_phone;
         j["hide_unknown_senders"] = config.hide_unknown_senders;
         j["muted_apps"] = config.muted_apps;
         j["airpods_enabled"] = config.airpods_enabled;
@@ -149,6 +150,7 @@ namespace tether::bluetooth {
             config.popup_previews_enabled = j.value("popup_previews_enabled", true);
             config.dismiss_clears_phone = j.value("dismiss_clears_phone", true);
             config.clipboard_auto_share = j.value("clipboard_auto_share", true);
+            config.clipboard_notify_phone = j.value("clipboard_notify_phone", true);
             config.hide_unknown_senders = j.value("hide_unknown_senders", false);
             config.muted_apps = j.value("muted_apps", std::map<std::string, std::string>{});
             config.airpods_enabled = j.value("airpods_enabled", false);

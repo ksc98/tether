@@ -1497,6 +1497,18 @@ msgstr ""
 "Computer und koppeln Sie dann erneut."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Verbindung zum iPhone über Bluetooth wird aufgebaut..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Die Spiegelung von Mitteilungen ist aktiv."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Verbunden. Die Spiegelung von Mitteilungen ist ausgeschaltet."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1513,14 +1525,6 @@ msgid ""
 msgstr ""
 "Mitteilungen sind verbunden. Das iPhone wird noch für Nachrichten und "
 "Kontakte kontaktiert..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Verbindung zum iPhone über Bluetooth wird aufgebaut..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Verbunden. Die Spiegelung von Mitteilungen ist ausgeschaltet."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3372,6 +3376,16 @@ msgstr "Zwischenablage automatisch teilen"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Aus sendet sie nur über „Zwischenablage senden“ oder tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "iPhone beim Kopieren benachrichtigen"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Aus stoppt die Mitteilungen „Tap to copy“. „Zwischenablage senden“ und tether share benachrichtigen weiterhin."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

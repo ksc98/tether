@@ -1481,6 +1481,18 @@ msgstr ""
 "opnieuw."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Verbinden met de iPhone via Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Het spiegelen van meldingen is actief."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Verbonden. Het spiegelen van meldingen staat uit."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1497,14 +1509,6 @@ msgid ""
 msgstr ""
 "Meldingen zijn verbonden. Nog bezig de iPhone te bereiken voor berichten en "
 "contacten..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Verbinden met de iPhone via Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Verbonden. Het spiegelen van meldingen staat uit."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3330,6 +3334,16 @@ msgstr "Klembord automatisch delen"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Uit verstuurt het alleen via Klembord versturen of tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "iPhone een melding sturen bij kopiëren"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Uit stopt de meldingen ‘Tap to copy’. Klembord versturen en tether share geven nog steeds een melding."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

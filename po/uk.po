@@ -1484,6 +1484,18 @@ msgstr ""
 "виконайте сполучення знову."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Під'єднання до iPhone через Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Дублювання сповіщень увімкнено."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Під'єднано. Дублювання сповіщень вимкнено."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1500,14 +1512,6 @@ msgid ""
 msgstr ""
 "Сповіщення під'єднано. Ще триває спроба отримати повідомлення та контакти з "
 "iPhone..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Під'єднання до iPhone через Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Під'єднано. Дублювання сповіщень вимкнено."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3329,6 +3333,16 @@ msgid "Off sends it only from Send Clipboard or tether share."
 msgstr ""
 "Якщо вимкнено, буфер надсилається лише кнопкою «Надіслати буфер обміну» або "
 "командою tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "Сповіщати iPhone під час копіювання"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Якщо вимкнено, сповіщення «Tap to copy» не надходять. Кнопка «Надіслати буфер обміну» і команда tether share й надалі надсилають сповіщення."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

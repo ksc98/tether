@@ -1486,6 +1486,18 @@ msgstr ""
 "ponownie."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Łączenie z iPhone'em przez Bluetooth..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "Kopiowanie powiadomień jest aktywne."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "Połączono. Kopiowanie powiadomień jest wyłączone."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1502,14 +1514,6 @@ msgid ""
 msgstr ""
 "Powiadomienia są połączone. Trwa próba połączenia z iPhone'em po wiadomości "
 "i kontakty..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Łączenie z iPhone'em przez Bluetooth..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "Połączono. Kopiowanie powiadomień jest wyłączone."
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3329,6 +3333,16 @@ msgstr "Udostępniaj schowek automatycznie"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "Wyłączone wysyła go tylko przez Wyślij schowek lub tether share."
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "Powiadamiaj iPhone'a przy kopiowaniu"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "Wyłączone zatrzymuje powiadomienia „Tap to copy”. Wyślij schowek i tether share nadal powiadamiają."
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

@@ -57,6 +57,7 @@ namespace tether::ui {
 
             GtkWidget* sw_lock_away = nullptr;
             GtkWidget* sw_clipboard_share = nullptr;
+            GtkWidget* sw_clipboard_notify = nullptr;
 
             GtkWidget* cmb_lan_scope = nullptr;
             GtkWidget* list_networks = nullptr;
@@ -173,6 +174,11 @@ namespace tether::ui {
 
         void on_clipboard_share_toggled(GtkSwitch* widget, GParamSpec*, gpointer) {
             daemon_send({{"command", "set_clipboard_auto_share"}, {"enabled", gtk_switch_get_active(widget) == TRUE}});
+        }
+
+        void on_clipboard_notify_toggled(GtkSwitch* widget, GParamSpec*, gpointer) {
+            daemon_send(
+                {{"command", "set_clipboard_notify_phone"}, {"enabled", gtk_switch_get_active(widget) == TRUE}});
         }
 
         void on_hide_unknown_toggled(GtkSwitch* widget, GParamSpec*, gpointer) {
@@ -394,6 +400,9 @@ namespace tether::ui {
             set_switch(g_settings.sw_clipboard_share,
                        reinterpret_cast<gpointer>(on_clipboard_share_toggled),
                        status.value("clipboard_auto_share", true));
+            set_switch(g_settings.sw_clipboard_notify,
+                       reinterpret_cast<gpointer>(on_clipboard_notify_toggled),
+                       status.value("clipboard_notify_phone", true));
 
             set_combo(g_settings.cmb_lan_scope,
                       reinterpret_cast<gpointer>(on_lan_scope_changed),
@@ -575,6 +584,14 @@ namespace tether::ui {
                     _("Share the clipboard automatically"),
                     _("Off sends it only from Send Clipboard or tether share."),
                     g_settings.sw_clipboard_share);
+
+            g_settings.sw_clipboard_notify = new_switch();
+            g_signal_connect(
+                g_settings.sw_clipboard_notify, "notify::active", G_CALLBACK(on_clipboard_notify_toggled), nullptr);
+            add_row(security,
+                    _("Notify the iPhone when you copy"),
+                    _("Off stops the Tap to copy notifications. Send Clipboard and tether share still notify."),
+                    g_settings.sw_clipboard_notify);
 
             // Networks
             g_settings.list_networks = add_group(

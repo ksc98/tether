@@ -123,6 +123,10 @@ A daemon that receives this from a paired computer puts the text on its own clip
 
 **Description**: Local socket only. `{"enabled": false}` stops pushing local copies to clients. Saved to the config and reported as `clipboard_auto_share` in `bt_status`.
 
+### `set_clipboard_notify_phone` (Local client -> Daemon)
+
+**Description**: Local socket only. `{"enabled": false}` stops a local copy from ringing the [Bluetooth doorbell](#bluetooth-doorbell), which a phone in the background answers with a "Tap to copy" notification. Connected clients still get `clipboard_updated`, and `clipboard_send` and queued files still ring. Saved to the config and reported as `clipboard_notify_phone` in `bt_status`.
+
 ---
 
 ### Clipboard images (both directions)
@@ -310,8 +314,8 @@ The value is compact JSON, notified to every subscribed phone:
 {"v":1,"seq":8,"k":"file","to":"<first 16 hex of the phone's fingerprint>"}
 ```
 
-- `clip`: the Host clipboard changed and may be shared. Rung on a local copy when `clipboard_auto_share` is on, and
-  on every `clipboard_send`. Not rung for a client's `clipboard_set`.
+- `clip`: the Host clipboard changed and may be shared. Rung on a local copy when `clipboard_auto_share` and
+  `clipboard_notify_phone` are on, and on every `clipboard_send`. Not rung for a client's `clipboard_set`.
 - `file`: files wait in the outbox for the phone whose fingerprint starts with `to`. Other phones ignore it.
 - `seq` counts rings since the daemon started. It only lets the phone collapse repeats.
 - No data rides on the ring. The phone connects over mTLS as usual and fetches with `clipboard_get`, or says

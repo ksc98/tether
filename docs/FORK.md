@@ -19,7 +19,7 @@ the fork-only layer sits on top. CI builds from `kyle`.
 | 3 | `clipboard-history` | the app's clipboard history kept across launches, shared with the Shortcuts actions; repeats move to the top, 200 entries; search, swipe to delete, Clear, Share/Send menu, shown while disconnected | `ios: clipboard history kept across launches, with search and per-entry actions` |
 | 4 | `speed-test` | daemon `speed_test`, the Dashboard card; PROTOCOL.md | `speed test over the Wi-Fi session` |
 | 5 | `bluetooth-sync-switches` | `messages_enabled` / `contacts_enabled` in `bluetooth.json`: switch MAP or PBAP off for good (`--bt-release` lasts only until a restart) | `bluetooth: messages_enabled and contacts_enabled turn MAP and PBAP off for good` |
-| – | on top of the fork-only layer, not yet folded in | `le-only` (Bluetooth LE without BR/EDR, for the doorbell with mirroring and audio off), the iOS receive-buffer fix, speed-test fixes | `bluetooth: LE alone when nothing uses BR/EDR, and with mirroring off` |
+| – | on top of the fork-only layer, not yet folded in | `le-only` (Bluetooth LE without BR/EDR, for the doorbell with mirroring and audio off), the iOS receive-buffer fix, speed-test fixes, `clipboard_notify_phone` (a copy no longer has to notify the phone) | `bluetooth: LE alone when nothing uses BR/EDR, and with mirroring off` |
 | 6 | fork-only | sideload CI workflow and entitlements, App Group fallback, justfile, `apple/DevBuild`, ANCS match for the sideload's bundle id, these docs | top of `kyle` |
 
 Layer 2 needs layer 1 (Sync Clipboard reads `changed_at`), and layer 3

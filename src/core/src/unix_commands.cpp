@@ -252,6 +252,13 @@ namespace tether {
             return Reply::Ok;
         }
 
+        Reply set_clipboard_notify_phone(const Request& request) {
+            const auto config = update_config([&](auto& c) { c.clipboard_notify_phone = enabled(request, true); });
+            tether::set_clipboard_notify_phone(config.clipboard_notify_phone);
+            publish_bt_status();
+            return Reply::Ok;
+        }
+
         Reply set_hide_unknown_senders(const Request& request) {
             update_config([&](auto& c) { c.hide_unknown_senders = enabled(request, false); });
             publish_bt_status();
@@ -622,6 +629,7 @@ namespace tether {
                 {"set_popup_previews", {set_popup_previews}},
                 {"set_dismiss_clears_phone", {set_dismiss_clears_phone}},
                 {"set_clipboard_auto_share", {set_clipboard_auto_share}},
+                {"set_clipboard_notify_phone", {set_clipboard_notify_phone}},
                 {"set_hide_unknown_senders", {set_hide_unknown_senders}},
                 {"set_lan_scope", {change_lan_trust}},
                 {"trust_network", {change_lan_trust}},

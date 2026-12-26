@@ -1411,6 +1411,18 @@ msgstr ""
 "其删除，然后重新配对。"
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "正在通过蓝牙连接 iPhone……"
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "通知镜像已启用。"
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "已连接。通知镜像已停用。"
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1424,14 +1436,6 @@ msgid ""
 "Notifications are connected. Still reaching the iPhone for messages and "
 "contacts..."
 msgstr "通知已连接。仍在为信息和通讯录连接 iPhone……"
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "正在通过蓝牙连接 iPhone……"
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "已连接。通知镜像已停用。"
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3173,6 +3177,16 @@ msgstr "自动共享剪贴板"
 #: src/gtk/settings_view.cpp src/tui/settings.cpp
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr "关闭后仅通过“发送剪贴板”或 tether share 发送。"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "复制时通知 iPhone"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "关闭后不再发送“Tap to copy”通知。“发送剪贴板”和 tether share 仍会发送通知。"
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

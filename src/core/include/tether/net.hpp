@@ -137,6 +137,10 @@ namespace tether {
     // Whether a local copy is pushed to paired devices. Off shares only on clipboard_send.
     void set_clipboard_auto_share(bool enabled);
     bool clipboard_auto_share();
+    // Whether an automatic share also rings the doorbell, which a phone answers with a notification.
+    // clipboard_send rings either way.
+    void set_clipboard_notify_phone(bool enabled);
+    bool clipboard_notify_phone();
 
     // The Bluetooth doorbell that wakes a suspended phone (bluetooth::LanInfoService). `ring` takes a kind
     // (bluetooth::RING_CLIPBOARD or RING_FILE) and, for files, the target fingerprint. Empty handlers unset it.

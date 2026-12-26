@@ -1474,6 +1474,18 @@ msgstr ""
 "てください。"
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connecting to the iPhone over Bluetooth..."
+msgstr "Bluetooth で iPhone に接続しています..."
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Notification mirroring is active."
+msgstr "通知のミラーリングは有効です。"
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
+msgid "Connected. Notification mirroring is disabled."
+msgstr "接続しました。通知のミラーリングは無効です。"
+
+#: src/core/src/bluetooth/bearer_supervisor.cpp
 msgid ""
 "The iPhone keeps refusing the Bluetooth connection. Turn Bluetooth off and "
 "back on on the iPhone — that clears it even when the permissions are already "
@@ -1489,14 +1501,6 @@ msgid ""
 "contacts..."
 msgstr ""
 "通知は接続されています。メッセージと連絡先のために iPhone へ接続中です..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connecting to the iPhone over Bluetooth..."
-msgstr "Bluetooth で iPhone に接続しています..."
-
-#: src/core/src/bluetooth/bearer_supervisor.cpp
-msgid "Connected. Notification mirroring is disabled."
-msgstr "接続しました。通知のミラーリングは無効です。"
 
 #: src/core/src/bluetooth/bearer_supervisor.cpp
 #, c++-format
@@ -3300,6 +3304,16 @@ msgstr "クリップボードを自動的に共有"
 msgid "Off sends it only from Send Clipboard or tether share."
 msgstr ""
 "オフにすると「クリップボードを送信」または tether share でのみ送信します。"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid "Notify the iPhone when you copy"
+msgstr "コピーしたときに iPhone に通知"
+
+#: src/gtk/settings_view.cpp src/tui/settings.cpp
+msgid ""
+"Off stops the Tap to copy notifications. Send Clipboard and tether share "
+"still notify."
+msgstr "オフにすると「Tap to copy」の通知を停止します。「クリップボードを送信」と tether share では引き続き通知します。"
 
 #: src/gtk/settings_view.cpp
 msgid "Where this computer can be found and reached over Wi-Fi or Ethernet."

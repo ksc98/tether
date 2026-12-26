@@ -78,6 +78,8 @@ namespace tether::bluetooth {
         bool dismiss_clears_phone = true;
         // Whether a local copy is pushed to paired devices. Off shares only on clipboard_send.
         bool clipboard_auto_share = true;
+        // Whether that push also rings a phone without a session, which posts "Tap to copy".
+        bool clipboard_notify_phone = true;
         // Whether threads from senders who are not contacts are hidden. Codes still pop up and autofill.
         bool hide_unknown_senders = false;
         // iPhone apps whose mirrored notifications never pop up, bundle id -> display name.
