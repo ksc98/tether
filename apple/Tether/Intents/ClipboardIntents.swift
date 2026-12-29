@@ -64,21 +64,13 @@ struct GetDesktopClipboardIntent: AppIntent {
     }
 }
 
-// One action for both directions. iOS gives no time for the phone's clipboard,
-// the desktop reports one for its own, so the desktop is the side that can be
-// known to be newer:
-//
-//   1. The desktop clipboard changed since the last sync and differs from the
-//      phone's: pull it, text or image.
-//   2. Otherwise the phone's clipboard differs from what was last synced: push it.
-//   3. Otherwise there is nothing to do.
-//
+// Send a changed phone clipboard first. Otherwise fetch a changed desktop.
 // The result is always what the phone's clipboard should hold, so the
 // shortcut can end with Copy to Clipboard unconditionally.
 struct SyncClipboardIntent: AppIntent {
     static let title: LocalizedStringResource = "Sync Clipboard"
     static let description = IntentDescription(
-        "Sends this text or image to the desktop when it is the newer copy, or returns the desktop clipboard when that changed more recently. Follow with Copy to Clipboard.",
+        "Sends a changed phone clipboard to the desktop, otherwise retrieves a changed desktop clipboard. Follow with Copy to Clipboard.",
         categoryName: "Clipboard"
     )
     static let openAppWhenRun = false
@@ -98,6 +90,8 @@ struct SyncClipboardIntent: AppIntent {
     private static let lastTextKey = "TetherSyncLastText"
     // ClipboardContent.key of the phone clipboard the last press was given.
     private static let lastPressInputKey = "TetherSyncLastPressInput"
+
+    private static let lastPressEndKey = "TetherSyncLastPressEnd"
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         // One press at a time: a double press can start the shortcut twice at
@@ -119,6 +113,8 @@ struct SyncClipboardIntent: AppIntent {
         let lastKey = defaults.string(forKey: Self.lastTextKey) ?? ""
         let phone = clipboard.map { ClipboardContent($0) } ?? .text("")
 
+        let secondsSincePress = Date.timeIntervalSinceReferenceDate - defaults.double(forKey: Self.lastPressEndKey)
+
         // Asked over Wi-Fi, which carries images.
         let desktopClipboard: ShareSender.DesktopClipboard
         switch await ShareSender.fetchClipboard() {
@@ -136,20 +132,16 @@ struct SyncClipboardIntent: AppIntent {
         // what the user is holding, so the first sync pushes it.
         let firstSync = lastDesktopChangedAt == 0 && lastKey.isEmpty
         let desktopChanged = !firstSync && (desktopClipboard.changedAt ?? 0) > lastDesktopChangedAt && desktop.key != lastKey
-        let phoneChanged = !phone.isEmpty && phone.key != lastKey
-
-        // A press given the same phone clipboard as the last press, with no new
-        // desktop copy, brings nothing the last press did not already handle. On a
-        // double press its Get Clipboard can run before the last press's Copy to
-        // Clipboard lands, so that phone clipboard is the one the last press
-        // replaced: pushing it would undo the press.
-        if !desktopChanged, phone.key == defaults.string(forKey: Self.lastPressInputKey) {
-            return (desktop.isEmpty ? phone : desktop).file
-        }
+        let action = ClipboardSync.action(
+            phone: phone.key, desktop: desktop.key, last: lastKey, desktopChanged: desktopChanged,
+            previousInput: defaults.string(forKey: Self.lastPressInputKey),
+            secondsSincePress: secondsSincePress
+        )
 
         // Only after a press succeeds, so retrying a failed push is not taken
         // for a repeat.
         func remember(_ synced: ClipboardContent) {
+            defaults.set(Date.timeIntervalSinceReferenceDate, forKey: Self.lastPressEndKey)
             defaults.set(phone.key, forKey: Self.lastPressInputKey)
             defaults.set(synced.key, forKey: Self.lastTextKey)
             if let changedAt = desktopClipboard.changedAt {
@@ -157,23 +149,19 @@ struct SyncClipboardIntent: AppIntent {
             }
         }
 
-        // No result card: a Done button on every press is more than the action
-        // deserves.
-        if desktopChanged, !desktop.isEmpty, desktop.key != phone.key {
-            remember(desktop)
-            await desktop.pulled()
-            return desktop.file
-        }
-
-        if phoneChanged, desktop.key != phone.key {
+        switch action {
+        case .push:
             try await phone.push()
             remember(phone)
             return phone.file
+        case .pull:
+            if desktopChanged { await desktop.pulled() }
+            remember(desktop)
+            return desktop.file
+        case .keep:
+            remember(phone)
+            return phone.file
         }
-
-        let held = phone.isEmpty ? desktop : phone
-        remember(held)
-        return held.file
     }
 }
 

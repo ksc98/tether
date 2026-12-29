@@ -35,30 +35,24 @@ Content is compared by key: the text itself, or `image:<sha256>` for an
 image, after both sides go through the same PNG encode (otherwise a pulled
 image read back by Get Clipboard has new bytes and is pushed straight back).
 
-1. The desktop clipboard changed since the last sync (its `changed_at` is
-   above the one remembered, and its key is not the last synced key) and
-   differs from the phone's: **pull**. The desktop text or image is returned.
-2. Otherwise the phone's key differs from the last synced key: **push**, as
-   Send to Desktop Clipboard does. The phone's clipboard is returned.
-3. Otherwise nothing changes.
+1. If both sides already match, keep that value.
+2. If the phone has a nonempty copy different from the last sync, **push**
+   it, even if the desktop also changed. This includes the first press.
+3. Otherwise **pull** a nonempty desktop copy if the phone is empty or
+   the desktop changed (newer `changed_at` and different content).
 
-When both sides changed since the last sync the desktop wins, because its
-change is the one with a known time. The very first sync has no state, so
-the desktop would always look changed; that press pushes the phone's
-clipboard instead. State (last synced key, last desktop `changed_at`, last
-press input) lives in the app's `UserDefaults`.
+Shortcuts supplies no phone copy timestamp. A change on both sides favors
+the item on the phone where the shortcut was invoked. Use Get Desktop
+Clipboard to force a text pull.
 
 The clipboard parameter is optional: an empty phone clipboard gives Get
 Clipboard no output, and a required parameter would stop the shortcut to ask
 for a file.
 
-A double press is one sync. Presses run one at a time, and each remembers the
-phone clipboard it was given. A press given that same phone clipboard again,
-with no new desktop copy, sends nothing and returns the synced content: on a
-double press its Get Clipboard can run before the previous press's Copy to
-Clipboard lands, so its phone clipboard is the one that press replaced, and
-pushing it would undo it. The cost: copying on the phone exactly what it held
-before the last press does not push; Send to Desktop Clipboard does.
+Presses run one at a time. For two seconds after a successful press,
+the same phone input is treated as a repeat. Its Get Clipboard may have run
+before the previous Copy to Clipboard finished, so sending it back could
+undo a pull. After that window, re-copying that item can push it again.
 
 The result is always what the phone should hold, as a file (`.txt` typed
 `public.utf8-plain-text`, or `.png`), so the shortcut ends with *Copy to
