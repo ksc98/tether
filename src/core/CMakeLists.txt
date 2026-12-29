@@ -3,6 +3,7 @@ add_library(tether STATIC
     src/i18n.cpp
     src/event_loop.cpp
     src/net.cpp
+    src/devlink.cpp
     src/bt_operations.cpp
     src/firewall.cpp
     src/outbox_delivery.cpp

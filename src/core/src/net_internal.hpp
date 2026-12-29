@@ -49,7 +49,7 @@ namespace tether {
 
     // Both write all of packet, or give up on a peer that has stopped reading.
     void write_ssl_packet(SSL* ssl, const std::string& packet);
-    void write_plain_packet(int fd, const std::string& packet);
+    bool write_plain_packet(int fd, const std::string& packet);
 
     // Whether a trusted session is open with this peer, or with any peer when `fingerprint` is empty.
     bool peer_connected(const std::string& fingerprint);

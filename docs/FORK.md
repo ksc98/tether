@@ -5,6 +5,8 @@ actions ([SHORTCUTS.md](SHORTCUTS.md)) and a few smaller features, as layers
 on upstream (below). Upstream is `zackb/tether`. This file is the working
 manual for the fork.
 
+For direct background clipboard sync, see [Automatic iPhone clipboard](DEVELOPER-CLIPBOARD.md).
+
 ## Branches and layers
 
 The fork has two branches: `main` (upstream's, untouched) and `kyle`.

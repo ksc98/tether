@@ -206,8 +206,8 @@ namespace tether {
 
     void write_ssl_packet(SSL* ssl, const std::string& packet) { robust_ssl_write(ssl, packet.c_str(), packet.size()); }
 
-    void write_plain_packet(int fd, const std::string& packet) {
-        robust_plain_write(fd, packet.c_str(), packet.size());
+    bool write_plain_packet(int fd, const std::string& packet) {
+        return robust_plain_write(fd, packet.c_str(), packet.size());
     }
 
     void broadcast_local_event(const nlohmann::json& event, int exclude_fd) {

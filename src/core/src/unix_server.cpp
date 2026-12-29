@@ -1,3 +1,4 @@
+#include "tether/devlink.hpp"
 #include "net_internal.hpp"
 #include "tether/log.hpp"
 #include "tether/net.hpp"
@@ -97,6 +98,7 @@ namespace tether {
     }
 
     void UnixServer::drop_client(int client_fd) {
+        devlink_closed(client_fd);
         client_buffers_.erase(client_fd);
         unregister_client_fd(client_fd);
         loop_.removeFd(client_fd);

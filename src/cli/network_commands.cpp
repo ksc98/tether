@@ -57,6 +57,8 @@ namespace tether::cli {
                             : snap->value("clipboard_available", false)
                                 ? _("syncing")
                                 : _("off, no Wayland data-control or X11 session"));
+        if (const auto transport = snap->value("developer_clipboard", ""); !transport.empty())
+            fields.emplace_back("Developer clipboard", transport);
         fields.emplace_back(_("mDNS"),
                             lan_off                                ? _("Off, Bluetooth only")
                             : snap->value("mdns_available", false) ? _("advertising")

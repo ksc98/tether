@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+unit=tether-devlink.service
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}/tether
+case "${1:-status}" in
+    enable|run)
+        tool=$(command -v pymobiledevice3 || true)
+        [ -n "$tool" ] || tool=$HOME/.local/bin/pymobiledevice3
+        python=$(dirname "$(readlink -f "$tool")")/python
+        if ! "$python" -c 'from pymobiledevice3.remote.core_device.pasteboard_service import PasteboardContent; import PIL' 2>/dev/null; then
+            echo 'Install pymobiledevice3 with Pillow using uv tool install --with pillow pymobiledevice3' >&2
+            exit 1
+        fi
+        if [ "$1" = run ]; then
+            exec "$python" -B "$(dirname "$0")/../lib/tether/devlink/bridge.py"
+        fi
+        serial=$(idevice_id -l)
+        if [ -z "$serial" ] || [ "$(printf '%s\n' "$serial" | wc -l)" -ne 1 ]; then
+            echo 'Connect exactly one trusted iPhone by USB for setup.' >&2
+            exit 1
+        fi
+        umask 077
+        mkdir -p "$config"
+        printf '%s\n' "$serial" > "$config/devlink-device"
+        systemctl --user enable "$unit"
+        systemctl --user restart "$unit"
+        ;;
+    disable) systemctl --user disable --now "$unit" ;;
+    status) tether status; systemctl --user is-active "$unit" ;;
+    *) echo 'usage: tether-devlink [enable|disable|status]' >&2; exit 2 ;;
+esac

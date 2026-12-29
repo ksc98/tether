@@ -1,3 +1,4 @@
+#include "tether/devlink.hpp"
 #include "airpods_handoff.hpp"
 #include "message_popups.hpp"
 #include "network_suggester.hpp"
@@ -262,6 +263,7 @@ static void share_clipboard(WaylandContext& wayland) {
         j["content"] = text;
         // replace bad UTF-8 instead of throwing; a clipboard
         // app can still mislabel binary as text/plain. Don't abort the daemon.
+        devlink_copy(text, false);
         broadcast_message(dump_lossy(j));
         if (!text.empty() && clipboard_notify_phone())
             ring_doorbell(bluetooth::RING_CLIPBOARD);
@@ -269,6 +271,7 @@ static void share_clipboard(WaylandContext& wayland) {
     wayland.set_clipboard_image_callback([](const std::string& png) {
         if (!clipboard_auto_share())
             return;
+        devlink_copy(png, true);
         broadcast_clipboard_image(png);
         if (clipboard_notify_phone())
             ring_doorbell(bluetooth::RING_CLIPBOARD);
@@ -621,6 +624,7 @@ int main(int argc, char** argv) {
     }
 
     set_lan_trust_changed_handler([&] {
+        devlink_recheck();
         if (lan_off()) {
             if (online)
                 go_offline(discovery, tcp_srv);

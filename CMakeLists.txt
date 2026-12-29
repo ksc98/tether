@@ -269,3 +269,8 @@ set(CPACK_RPM_PACKAGE_RELOCATABLE FALSE)
 set(CPACK_GENERATOR "TGZ;DEB;RPM")
 
 include(CPack)
+
+# Optional user service, enabled only after selecting a trusted device over USB.
+install(PROGRAMS scripts/tether-devlink DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES scripts/devlink/bridge.py scripts/devlink/device.py DESTINATION lib/tether/devlink)
+install(FILES packaging/systemd/tether-devlink.service DESTINATION "${SYSTEMD_USER_UNIT_DIR}")

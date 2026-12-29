@@ -309,6 +309,20 @@ namespace {
         }
     };
 
+    TEST_F(HeadlessRuntime, DeveloperClipboardRequiresLocalRegistrationAndSharing) {
+        Peer local;
+        start(local);
+        local.send({{"command", "devlink"}, {"action", "text"}, {"revision", 0}, {"content", "ignored"}});
+        EXPECT_FALSE(local.until("devlink").at("ok").get<bool>());
+        local.send({{"command", "devlink"}, {"action", "open"}, {"transport", "Wi-Fi"}, {"local", "invalid"}});
+        EXPECT_FALSE(local.until("devlink").at("ok").get<bool>());
+        local.send({{"command", "set_clipboard_auto_share"}, {"enabled", false}});
+        local.send({{"command", "devlink"}, {"action", "open"}, {"transport", "USB"}});
+        EXPECT_FALSE(local.until("devlink").at("ok").get<bool>());
+        local.send({{"command", "state_snapshot"}});
+        EXPECT_EQ(local.until("state_snapshot").at("developer_clipboard"), "");
+    }
+
     TEST_F(HeadlessRuntime, NoWaylandLeavesPairingPendingForExplicitApproval) {
         std::ofstream(root / "bin/tether-dialog")
             << "#!/bin/sh\nprintf invoked > '" << (root / "dialog-invoked").string() << "'\nexit 0\n";

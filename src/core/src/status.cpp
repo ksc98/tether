@@ -1,3 +1,4 @@
+#include "tether/devlink.hpp"
 #include "net_internal.hpp"
 #include "tether/bluetooth/airpods.hpp"
 #include "tether/bluetooth/config.hpp"
@@ -369,6 +370,7 @@ namespace tether {
         snapshot["mdns_available"] = g_mdns_available.load();
         snapshot["lan_scope"] = to_string(lan_scope());
         snapshot["lan_networks"] = lan_networks_json();
+        snapshot["developer_clipboard"] = devlink_transport();
         snapshot["clipboard_available"] = g_wayland && g_wayland->clipboard_available();
         snapshot["firewall_active"] = firewall_active();
 

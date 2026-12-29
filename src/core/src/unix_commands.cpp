@@ -1,3 +1,4 @@
+#include "tether/devlink.hpp"
 #include "net_internal.hpp"
 #include "tether/bluetooth/airpods.hpp"
 #include "tether/bluetooth/ancs/sequencer.hpp"
@@ -248,6 +249,7 @@ namespace tether {
         Reply set_clipboard_auto_share(const Request& request) {
             const auto config = update_config([&](auto& c) { c.clipboard_auto_share = enabled(request, true); });
             tether::set_clipboard_auto_share(config.clipboard_auto_share);
+            devlink_recheck();
             publish_bt_status();
             return Reply::Ok;
         }
@@ -480,6 +482,11 @@ namespace tether {
 
         // --- Clipboard, one-time codes and files ---
 
+        Reply devlink(const Request& request) {
+            devlink_request(request.fd, request.args);
+            return Reply::Sent;
+        }
+
         Reply clipboard_set(const Request& request) {
             const std::string content = request.args["content"];
             if (g_wayland)
@@ -664,6 +671,7 @@ namespace tether {
                 {"bt_call_action", {bt_call_action, {"action"}}},
                 {"bt_call_tones", {bt_call_tones, {"tones"}}},
 
+                {"devlink", {devlink}},
                 {"clipboard_set", {clipboard_set, {"content"}}},
                 {"clipboard_get", {clipboard_get}},
                 {"clipboard_send", {clipboard_send}},
