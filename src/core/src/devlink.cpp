@@ -1,5 +1,6 @@
 #include "tether/devlink.hpp"
 #include "net_internal.hpp"
+#include "tether/base64.hpp"
 #include "tether/net.hpp"
 #include "tether/net_trust.hpp"
 #include "tether/wayland.hpp"
@@ -15,7 +16,31 @@ namespace tether {
             std::string transport;
             sockaddr_storage local{};
             uint64_t revision = 0;
-            ClipboardImageReceiver image;
+            // Stage the entire selection. Expose it atomically only when every
+            // advertised representation arrived and the desktop is still current.
+            ClipboardFormats formats;
+            std::shared_ptr<std::string> current;
+            size_t expected = 0;
+            size_t total = 0;
+            bool receiving = false;
+
+            bool complete() const { return current && current->size() == expected; }
+
+            bool begin_format(const std::string& mime, size_t size) {
+                constexpr auto allowed_chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.+_-/";
+                if ((current && !complete()) || formats.size() >= 128 || mime.size() > 200 ||
+                    mime.find_first_not_of(allowed_chars) != std::string::npos || mime.find('/') == std::string::npos ||
+                    mime == CLIPBOARD_SECRET_MIME || !size || size > 128 * 1024 * 1024 - total)
+                    return false;
+                total += size;
+                expected = size;
+                current = std::make_shared<std::string>();
+                if (mime == "text/plain")
+                    add_clipboard_text(formats, current);
+                else
+                    formats.emplace_back(mime, current);
+                return true;
+            }
 
             bool allowed() const {
                 if (!clipboard_auto_share() || !g_wayland || !g_wayland->clipboard_available())
@@ -77,30 +102,36 @@ namespace tether {
 
         if (fd != bridge.fd || !bridge.allowed())
             return reply(false);
-        // The desktop may have changed while the phone was reading a large selection.
-        if (action == "start") {
-            bridge.image.start("phone", request.at("size").get<size_t>());
+        if (action == "begin") {
+            bridge.formats.clear();
+            bridge.current.reset();
+            bridge.total = 0;
+            bridge.receiving = true;
+            return;
+        }
+        if (!bridge.receiving)
+            return reply(false);
+        if (action == "format") {
+            bridge.receiving = bridge.begin_format(request.value("mime", ""), request.value("size", size_t{}));
             return;
         }
         if (action == "chunk") {
-            bridge.image.chunk("phone", request.at("data").get_ref<const std::string&>());
+            const auto bytes = base64_decode(request.at("data").get_ref<const std::string&>());
+            if (!bridge.current || bytes.empty() || bytes.size() > bridge.expected - bridge.current->size())
+                bridge.receiving = false;
+            else
+                bridge.current->append(bytes.begin(), bytes.end());
             return;
         }
-        if (!request.contains("revision") || request.at("revision") != bridge.revision)
-            return reply(false);
-        if (action == "text") {
-            const auto& text = request.at("content").get_ref<const std::string&>();
-            if (text.empty())
-                return reply(false);
-            g_wayland->copy_to_clipboard(text);
-        } else if (action == "finish") {
-            const auto png = bridge.image.finish("phone");
-            if (png.empty())
-                return reply(false);
-            g_wayland->copy_image_to_clipboard(png);
-        } else {
+        bridge.receiving = false;
+        if (action != "commit" || !bridge.complete() || !request.contains("revision") ||
+            request.at("revision") != bridge.revision) {
+            bridge.formats.clear();
+            bridge.current.reset();
             return reply(false);
         }
+        bridge.current.reset();
+        g_wayland->copy_formats_to_clipboard(std::move(bridge.formats));
         reply(true);
     }
 

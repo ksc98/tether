@@ -27,8 +27,7 @@ namespace tether {
         X11Clipboard& operator=(const X11Clipboard&) = delete;
 
         void set_update_callback(std::function<void(const std::string&, const std::string&)> cb) override;
-        void copy(const std::string& text) override;
-        void copy_image(const std::string& png) override;
+        void copy_formats(ClipboardFormats formats) override;
 
         // Called on the event loop after the X server went away. The object is
         // unusable from then on and should be destroyed.

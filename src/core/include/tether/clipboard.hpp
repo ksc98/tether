@@ -42,6 +42,15 @@ namespace tether {
         return {};
     }
 
+    // One selection can have several representations. Aliases and in-flight
+    // writes retain the same bytes when a new selection replaces this one.
+    using ClipboardFormats = std::vector<std::pair<std::string, std::shared_ptr<const std::string>>>;
+
+    inline void add_clipboard_text(ClipboardFormats& formats, std::shared_ptr<const std::string> text) {
+        for (const auto* mime : {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT", "STRING"})
+            formats.emplace_back(mime, text);
+    }
+
     // Clipboard access needs a data-control protocol. wlroots compositors expose
     // zwlr_data_control_v1, KWin exposes ext_data_control_v1. Both have the
     // exact same shape, so the implementation is reused.
@@ -54,9 +63,16 @@ namespace tether {
         virtual void set_update_callback(std::function<void(const std::string&, const std::string&)> cb) = 0;
 
         // Push text from Tether network to the native clipboard
-        virtual void copy(const std::string& text) = 0;
+        void copy(const std::string& text) {
+            ClipboardFormats formats;
+            add_clipboard_text(formats, std::make_shared<const std::string>(text));
+            copy_formats(std::move(formats));
+        }
         // Push PNG bytes from Tether network to the native clipboard
-        virtual void copy_image(const std::string& png) = 0;
+        void copy_image(const std::string& png) {
+            copy_formats({{CLIPBOARD_IMAGE_MIME, std::make_shared<const std::string>(png)}});
+        }
+        virtual void copy_formats(ClipboardFormats formats) = 0;
     };
 
     template <typename Manager, typename Device, typename Offer, typename Source>
@@ -98,28 +114,19 @@ namespace tether {
             cb_ = std::move(cb);
         }
 
-        // GTK asks for text/plain;charset=utf-8 first and reads a bare text/plain as Latin-1,
-        // so offer every text type wl-copy does.
-        void copy(const std::string& text) override {
-            offer(text, {"text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "TEXT", "STRING"});
-        }
-
-        void copy_image(const std::string& png) override { offer(png, {CLIPBOARD_IMAGE_MIME}); }
-
-    private:
-        struct PendingOffer {
-            std::unique_ptr<Offer> offer;
-            std::vector<std::string> mimes; // empty when the source has none
-        };
-
-        void offer(const std::string& data, std::initializer_list<const char*> mimes) {
+        void copy_formats(ClipboardFormats formats) override {
             auto source = std::make_unique<Source>(manager_->sendCreateDataSource());
+            for (const auto& [mime, _] : formats)
+                source->sendOffer(mime.c_str());
 
-            for (const char* mime : mimes)
-                source->sendOffer(mime);
-
-            auto data_to_send = std::make_shared<const std::string>(data);
-            source->setSend([data_to_send](Source*, const char*, int32_t fd) {
+            source->setSend([formats = std::move(formats)](Source*, const char* mime, int32_t fd) {
+                auto match =
+                    std::find_if(formats.begin(), formats.end(), [mime](const auto& f) { return f.first == mime; });
+                if (match == formats.end()) {
+                    close(fd);
+                    return;
+                }
+                auto data_to_send = match->second;
                 // detached write thread: touches no manager state
                 std::thread([data_to_send, fd]() {
                     // a pipe takes large payloads in pieces
@@ -146,6 +153,12 @@ namespace tether {
             device_->sendSetSelection(source.get());
             source_ = std::move(source);
         }
+
+    private:
+        struct PendingOffer {
+            std::unique_ptr<Offer> offer;
+            std::vector<std::string> mimes;
+        };
 
         void on_selection(wl_proxy* offer_proxy) {
             if (!offer_proxy) {

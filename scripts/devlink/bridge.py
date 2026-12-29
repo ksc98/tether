@@ -1,23 +1,21 @@
 """Event-driven iPhone clipboard bridge. Never persist or log selection data."""
 import asyncio
 import base64
-import io
 import json
 import logging
 import os
 from contextlib import AsyncExitStack
 from pathlib import Path
 
-from PIL import Image
 from pymobiledevice3.remote.core_device.pasteboard_service import (
     PASTEBOARD_CHANGED_NOTIFICATION, POLICY_ALL_PROMISED, POLICY_PROMISE_SECONDARY,
-    PasteboardContent, PasteboardService, data_item, text_item,
+    PasteboardService, data_item, text_item,
 )
 from pymobiledevice3.services.notification_proxy import NotificationProxyService
 
 from device import connect, usb, wifi
+from representations import MAX_IMAGE, read_formats
 
-MAX_IMAGE = 32 * 1024 * 1024
 MAX_LINE = 16 * 1024 * 1024
 CHUNK = 512 * 1024
 
@@ -25,35 +23,6 @@ CHUNK = 512 * 1024
 def change(snapshot):
     meta = snapshot["pasteboard"]["metadata"]
     return meta["nonce"], meta["changeCount"]
-
-
-def selection(snapshot):
-    """Read the primary representation only. Resolving every Notes type can stall iOS."""
-    items = snapshot["pasteboard"]["items"]
-    if any("org.nspasteboard.ConcealedType" in i["types"] for i in items):
-        return None
-    content = PasteboardContent.from_snapshot(snapshot)
-    if content.image:
-        if len(content.image) > MAX_IMAGE:
-            return None
-        if content.image.startswith(b"\x89PNG\r\n\x1a\n"):
-            return content.image
-        try:
-            with Image.open(io.BytesIO(content.image), formats=["JPEG", "TIFF", "GIF", "WEBP"]) as im:
-                if im.width * im.height > 40_000_000:
-                    return None
-                buf = io.BytesIO()
-                im.convert("RGBA").save(buf, "PNG", compress_level=1)
-                return buf.getvalue() if buf.tell() <= MAX_IMAGE else None
-        except (OSError, ValueError, Image.DecompressionBombError):
-            return None
-    if content.text:
-        return content.text
-    for item in items:
-        url = item["data"].get("public.url", {}).get("data")
-        if isinstance(url, bytes):
-            return url.decode("utf-8", errors="replace")
-    return None
 
 
 def packet(action, **fields):
@@ -97,7 +66,8 @@ class Bridge:
         while line := await self.reader.readline():
             event = json.loads(line)
             if event["command"] == "devlink":
-                # A rejected commit lost a race with a newer desktop selection.
+                if not event["ok"]:
+                    print("Desktop selection changed or transfer rejected", flush=True)
                 continue
             self.revision, self.pending = await desktop_copy(self.reader, event)
             self.wake.set()
@@ -111,19 +81,15 @@ class Bridge:
                 break
         raise ConnectionError("notification stream ended")
 
-    async def send_desktop(self, content, revision):
-        if isinstance(content, str):
-            line = packet("text", content=content, revision=revision)
-            if len(line) >= MAX_LINE:
-                return
-            self.writer.write(line)
-        else:
-            self.writer.write(packet("start", size=len(content)))
+    async def send_desktop(self, offer, revision):
+        self.writer.write(packet("begin"))
+        for mime, content in offer.items():
+            self.writer.write(packet("format", mime=mime, size=len(content)))
             for offset in range(0, len(content), CHUNK):
                 block = base64.b64encode(content[offset:offset + CHUNK]).decode("ascii")
                 self.writer.write(packet("chunk", data=block))
                 await self.writer.drain()
-            self.writer.write(packet("finish", revision=revision))
+        self.writer.write(packet("commit", revision=revision))
         await self.writer.drain()
 
     async def sync(self):
@@ -140,10 +106,12 @@ class Bridge:
         if change(state) == self.seen:
             return
         snapshot = await self.device.get(data_policy=POLICY_PROMISE_SECONDARY)
+        snapshot, offer = await read_formats(self.device, snapshot)
         self.seen = change(snapshot)
-        content = await asyncio.to_thread(selection, snapshot)
-        if content and revision == self.revision:
-            await self.send_desktop(content, revision)
+        if not offer:
+            print("Phone clipboard protected, empty or unavailable", flush=True)
+        elif revision == self.revision:
+            await self.send_desktop(offer, revision)
 
     async def run(self, notifications):
         async with asyncio.TaskGroup() as group:
@@ -157,7 +125,7 @@ class Bridge:
                     # fetching clipboard contents when the counter is unchanged.
                     pass
                 self.wake.clear()
-                async with asyncio.timeout(30):
+                async with asyncio.timeout(90):
                     await self.sync()
 
 

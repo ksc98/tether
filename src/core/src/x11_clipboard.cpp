@@ -98,7 +98,7 @@ namespace tether {
 
         // What we own after copy()/copy_image().
         bool owning = false;
-        std::shared_ptr<const std::string> owned;
+        std::map<Atom, std::shared_ptr<const std::string>> owned;
         std::vector<Atom> owned_targets;
 
         // Outgoing INCR transfers, one per requestor window and property.
@@ -284,24 +284,27 @@ namespace tether {
 
         // ---- serving our own selection ---------------------------------------------------
 
-        void own(const std::string& data, const std::vector<std::string>& mimes) {
-            owned = std::make_shared<const std::string>(data);
+        void own(ClipboardFormats formats) {
+            owned.clear();
             owned_targets.clear();
-            for (const auto& m : mimes)
-                owned_targets.push_back(XInternAtom(dpy, m.c_str(), False));
+            for (auto& [mime, bytes] : formats) {
+                const Atom target = XInternAtom(dpy, mime.c_str(), False);
+                owned_targets.push_back(target);
+                owned.emplace(target, std::move(bytes));
+            }
             read = Read::Idle; // whatever we were reading is no longer the selection
             XSetSelectionOwner(dpy, CLIPBOARD, win, CurrentTime);
             owning = XGetSelectionOwner(dpy, CLIPBOARD) == win;
             if (!owning)
                 debug::log(ERR, "X11Clipboard: could not take the CLIPBOARD selection");
             else
-                debug::log(INFO, "X11Clipboard: now serving {} bytes from the phone", data.size());
+                debug::log(INFO, "X11Clipboard: now serving {} clipboard formats", owned.size());
             XFlush(dpy);
         }
 
         void on_selection_request(const XSelectionRequestEvent& req) {
             const Atom property = req.property == None ? req.target : req.property; // obsolete clients
-            if (req.selection != CLIPBOARD || !owning || !owned) {
+            if (req.selection != CLIPBOARD || !owning || owned.empty()) {
                 send_notify(req, None);
                 return;
             }
@@ -338,10 +341,10 @@ namespace tether {
                 return;
             }
 
-            std::shared_ptr<const std::string> payload = owned;
+            auto payload = owned.at(req.target);
             Atom type = req.target;
             if (req.target == XA_STRING) {
-                payload = std::make_shared<const std::string>(utf8_to_latin1(*owned));
+                payload = std::make_shared<const std::string>(utf8_to_latin1(*payload));
             } else if (req.target == TEXT) {
                 type = UTF8_STRING; // TEXT means "any text encoding": say which one
             }
@@ -450,7 +453,7 @@ namespace tether {
             case SelectionClear:
                 if (ev.xselectionclear.selection == CLIPBOARD && ev.xselectionclear.window == win) {
                     owning = false;
-                    owned.reset();
+                    owned.clear();
                     owned_targets.clear();
                 }
                 break;
@@ -705,17 +708,9 @@ namespace tether {
 
     void X11Clipboard::set_disconnect_callback(std::function<void()> cb) { impl_->on_disconnect = std::move(cb); }
 
-    // Offer the same text types the Wayland backend does, plus the X11-specific ones.
-    void X11Clipboard::copy(const std::string& text) {
-        if (impl_->lost)
-            return;
-        impl_->own(text, {"UTF8_STRING", "text/plain;charset=utf-8", "text/plain", "TEXT", "STRING"});
-    }
-
-    void X11Clipboard::copy_image(const std::string& png) {
-        if (impl_->lost)
-            return;
-        impl_->own(png, {CLIPBOARD_IMAGE_MIME});
+    void X11Clipboard::copy_formats(ClipboardFormats formats) {
+        if (!impl_->lost)
+            impl_->own(std::move(formats));
     }
 
     const std::string& X11Clipboard::display_name() const { return impl_->name; }

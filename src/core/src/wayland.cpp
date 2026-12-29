@@ -357,34 +357,43 @@ namespace tether {
     }
 
     void WaylandContext::copy_to_clipboard(const std::string& text) {
-        std::string trimmed = text;
-        while (!trimmed.empty() && (trimmed.back() == '\0' || isspace((unsigned char)trimmed.back()))) {
-            trimmed.pop_back();
-        }
-
-        {
-            std::lock_guard<std::mutex> lock(clip_mutex_);
-            cached_clipboard_ = trimmed;
-            cached_clipboard_image_.clear();
-            clipboard_changed_at_ms_ = now_ms();
-        }
-        if (clipboard_) {
-            clipboard_->copy(text);
-            if (raw_display_) // the X11 backend flushes its own connection
-                wl_display_flush(raw_display_);
-        }
+        ClipboardFormats formats;
+        add_clipboard_text(formats, std::make_shared<const std::string>(text));
+        copy_formats_to_clipboard(std::move(formats));
     }
 
     void WaylandContext::copy_image_to_clipboard(const std::string& png) {
+        copy_formats_to_clipboard({{CLIPBOARD_IMAGE_MIME, std::make_shared<const std::string>(png)}});
+    }
+
+    void WaylandContext::copy_formats_to_clipboard(ClipboardFormats formats) {
+        // Match the format our watcher would read, so the compositor echo
+        // cannot turn a phone copy into another outbound clipboard write.
+        std::vector<std::string> types;
+        for (const auto& [mime, _] : formats)
+            types.push_back(mime);
+        const auto best = pick_clipboard_mime(types);
         {
-            // cached first, so the compositor echoing our own selection is not rebroadcast
             std::lock_guard<std::mutex> lock(clip_mutex_);
-            cached_clipboard_image_ = png;
             cached_clipboard_.clear();
+            cached_clipboard_image_.clear();
+            for (const auto& [mime, bytes] : formats) {
+                if (mime != best)
+                    continue;
+                if (mime == CLIPBOARD_IMAGE_MIME)
+                    cached_clipboard_image_ = *bytes;
+                else {
+                    cached_clipboard_ = *bytes;
+                    while (!cached_clipboard_.empty() &&
+                           (cached_clipboard_.back() == '\0' || isspace((unsigned char)cached_clipboard_.back())))
+                        cached_clipboard_.pop_back();
+                }
+                break;
+            }
             clipboard_changed_at_ms_ = now_ms();
         }
         if (clipboard_) {
-            clipboard_->copy_image(png);
+            clipboard_->copy_formats(std::move(formats));
             if (raw_display_)
                 wl_display_flush(raw_display_);
         }

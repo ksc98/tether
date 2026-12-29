@@ -272,5 +272,6 @@ include(CPack)
 
 # Optional user service, enabled only after selecting a trusted device over USB.
 install(PROGRAMS scripts/tether-clipboard DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES scripts/devlink/bridge.py scripts/devlink/device.py DESTINATION lib/tether/devlink)
+install(FILES scripts/devlink/bridge.py scripts/devlink/device.py scripts/devlink/representations.py
+        DESTINATION lib/tether/devlink)
 install(FILES packaging/systemd/tether-devlink.service DESTINATION "${SYSTEMD_USER_UNIT_DIR}")

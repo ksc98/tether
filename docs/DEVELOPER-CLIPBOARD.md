@@ -15,8 +15,8 @@ anything private. The helper saves the selected device ID, never clipboard
 data. Clipboard managers and the regular Tether app can keep their own history.
 
 1. Install the fork with `just install`. Install libimobiledevice, usbmuxd
-   and a Python 3.11+ environment with pymobiledevice3 and Pillow. Tested with
-   `uv tool install --with pillow pymobiledevice3==11.40.1`.
+   the file utility and a Python 3.11+ environment with pymobiledevice3 and Pillow. Tested with
+   `uv tool install --with pillow --with pillow-heif --with striprtf pymobiledevice3==11.40.1`.
 2. Enable Developer Mode on the phone, unlock it, connect over USB and trust
    this computer. For Wi-Fi, set up RemotePairing with
    `pymobiledevice3 lockdown remotepairing --pair` if needed. Trust only
@@ -41,11 +41,21 @@ unlock once. If the automatic mount fails, check
 ## Synchronization
 
 The helper subscribes to phone clipboard notifications and checks the
-change counter every 15 seconds as a fallback. It requests the primary
-representation only, since asking for every rich type can stall iOS.
-Text, plain URLs, PNGs and supported images converted to PNG can cross.
-The PNG limit is 32 MiB. Some rich copies with secondary representations
-only, files, empty selections and unsupported types are skipped.
+change counter every 15 seconds as a fallback. It reads primary data first. If an item
+has no usable text or image and advertises more data, the helper asks iOS
+to resolve the alternatives and checks that the copy is still current.
+A source app can stall this request or withhold data.
+
+Linux receives one selection with multiple formats. The helper detects
+images by their bytes, extracts plain text from rich copies and offers
+original data under detected MIME types or private names. The first
+image is available as PNG when conversion succeeds. Text from multiple
+items is joined with newlines. Use `wl-paste --list-types` on Wayland
+to inspect formats. Apps can only paste formats they understand. File
+references do not transfer the referenced files. Concealed and empty
+copies are skipped. The incoming limit is 128 MiB across 120 formats,
+with 40 megapixels and 32 MiB for generated PNGs. Desktop to phone
+supports text and PNGs up to 32 MiB for images.
 
 The daemon sends desktop selections over its private Unix socket. The
 helper serializes device reads and writes, using the nonce and change

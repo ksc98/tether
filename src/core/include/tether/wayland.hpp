@@ -37,6 +37,7 @@ namespace tether {
         void set_clipboard_image_callback(std::function<void(const std::string&)> cb);
         void copy_to_clipboard(const std::string& text);
         void copy_image_to_clipboard(const std::string& png);
+        void copy_formats_to_clipboard(ClipboardFormats formats);
         std::string get_clipboard();
         std::string get_clipboard_image();
         // When the clipboard last changed, in milliseconds since the epoch. 0 until it has.

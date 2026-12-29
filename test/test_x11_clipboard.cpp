@@ -373,6 +373,22 @@ TEST(X11ClipboardLive, PhoneTextPastesInOtherApps) {
     lt.finish();
 }
 
+TEST(X11ClipboardLive, OffersSeparateRepresentationsOfOneCopy) {
+    REQUIRE_TEST_DISPLAY();
+    LoopThread lt;
+    auto clip = X11Clipboard::create(lt.loop, display);
+    ASSERT_NE(clip, nullptr);
+    lt.start();
+    ClipboardFormats formats;
+    add_clipboard_text(formats, std::make_shared<const std::string>("hello"));
+    formats.emplace_back("text/html", std::make_shared<const std::string>("<b>hello</b>"));
+    lt.run_sync([&] { clip->copy_formats(std::move(formats)); });
+    EXPECT_EQ(paste(display, "UTF8_STRING"), "hello");
+    EXPECT_EQ(paste(display, "text/html"), "<b>hello</b>");
+    EXPECT_EQ(paste(display, "image/png"), "<refused>");
+    lt.finish();
+}
+
 TEST(X11ClipboardLive, LargeTextUsesIncr) {
     REQUIRE_TEST_DISPLAY();
     LoopThread lt;

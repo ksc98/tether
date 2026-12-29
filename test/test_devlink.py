@@ -3,11 +3,13 @@ import asyncio
 import base64
 import io
 import json
+import plistlib
 import unittest
 from unittest.mock import AsyncMock, Mock
 
 from PIL import Image
-from bridge import Bridge, change, desktop_copy, selection
+from bridge import Bridge, change, desktop_copy
+from representations import formats, read_formats
 from pymobiledevice3.remote.core_device.pasteboard_service import data_item, text_item
 
 
@@ -42,7 +44,8 @@ class Devlink(unittest.IsolatedAsyncioTestCase):
                                        snapshot(3), snapshot(3, text_item("hello"))]
         await self.bridge.sync()
         await self.bridge.sync()
-        self.assertEqual(self.writer.write.call_count, 2)
+        actions = [json.loads(c.args[0])["action"] for c in self.writer.write.call_args_list]
+        self.assertEqual(actions.count("commit"), 2)
 
     async def test_desktop_changes_during_device_read(self):
         async def read(**kwargs):
@@ -54,11 +57,11 @@ class Devlink(unittest.IsolatedAsyncioTestCase):
 
     async def test_image_chunks(self):
         data = b"x" * 600000
-        await self.bridge.send_desktop(data, 8)
+        await self.bridge.send_desktop({"image/png": data}, 8)
         packets = [json.loads(call.args[0]) for call in self.writer.write.call_args_list]
-        self.assertEqual([p["action"] for p in packets], ["start", "chunk", "chunk", "finish"])
+        self.assertEqual([p["action"] for p in packets], ["begin", "format", "chunk", "chunk", "commit"])
         self.assertEqual(packets[-1]["revision"], 8)
-        self.assertEqual(b"".join(base64.b64decode(p["data"]) for p in packets[1:3]), data)
+        self.assertEqual(b"".join(base64.b64decode(p["data"]) for p in packets[2:4]), data)
 
     async def test_incomplete_image(self):
         reader = asyncio.StreamReader()
@@ -69,14 +72,55 @@ class Devlink(unittest.IsolatedAsyncioTestCase):
     def test_concealed_and_unsupported(self):
         item = text_item("hidden")
         item["types"].append("org.nspasteboard.ConcealedType")
-        self.assertIsNone(selection(snapshot(1, item)))
-        self.assertIsNone(selection(snapshot(1, data_item("public.jpeg", b"broken"))))
+        self.assertEqual(formats(snapshot(1, item)), {})
+        self.assertNotIn("image/png", formats(snapshot(1, data_item("public.jpeg", b"broken"))))
 
     def test_jpeg_to_png(self):
         data = io.BytesIO()
         Image.new("RGB", (6, 8)).save(data, "JPEG")
-        png = selection(snapshot(1, data_item("public.jpeg", data.getvalue())))
+        offer = formats(snapshot(1, data_item("public.jpeg", data.getvalue())))
+        self.assertEqual(offer["image/jpeg"], data.getvalue())
+        png = offer["image/png"]
         self.assertEqual(Image.open(io.BytesIO(png)).size, (6, 8))
+
+
+    async def test_private_image_and_screenshot_copy_delete(self):
+        data = io.BytesIO()
+        Image.new("RGB", (6, 8)).save(data, "PNG")
+        for uti in ("com.apple.uikit.image", "unknown.private"):
+            item = data_item(uti, data.getvalue())
+            item["types"].append("public.png")
+            item["data"]["public.png"] = {}
+            _, offer = await read_formats(self.device, snapshot(1, item))
+            self.assertEqual(offer["image/png"], data.getvalue())
+        self.device.get.assert_not_awaited()
+
+    def test_attributed_string(self):
+        raw = plistlib.dumps({"$objects": ["$null", {"NSString": plistlib.UID(2)}, "λ"],
+                              "$top": {"root": plistlib.UID(1)}}, fmt=plistlib.FMT_BINARY)
+        offer = formats(snapshot(1, data_item("com.apple.uikit.attributedstring", raw)))
+        self.assertEqual(offer["text/plain"], "λ".encode())
+        self.assertIn(raw, offer.values())
+
+    async def test_promised_and_stale(self):
+        item = data_item("unknown.private", b"\x00\xff" * 40)
+        item["types"].append("public.utf8-plain-text")
+        primary = snapshot(2, item)
+        full = snapshot(2, text_item("secondary"))
+        self.device.get.side_effect = [full, snapshot(2), full, snapshot(3)]
+        self.assertEqual((await read_formats(self.device, primary))[1]["text/plain"], b"secondary")
+        self.assertEqual((await read_formats(self.device, primary))[1], {})
+
+    def test_document_and_unknown_binary(self):
+        for raw in (b"%PDF-1.7\n", b"\x00\xff" * 40):
+            self.assertIn(raw, formats(snapshot(1, data_item("unknown.private", raw))).values())
+
+    def test_rich_text_and_multiple_items(self):
+        items = [data_item("public.html", b"<b>one</b>"), data_item("private", "two".encode("utf-16")),
+                 text_item("three")]
+        offer = formats(snapshot(1, *items))
+        self.assertEqual(offer["text/plain"], b"one\ntwo\nthree")
+        self.assertEqual(offer["text/html"], b"<b>one</b>")
 
 
 if __name__ == "__main__":
