@@ -6,7 +6,7 @@ PartOf=tetherd.service
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=tether-devlink run
+ExecStart=tether-clipboard run
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=5

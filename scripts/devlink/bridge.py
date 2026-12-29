@@ -169,6 +169,7 @@ async def session(serial, transport):
             reader, writer = await asyncio.open_unix_connection(
                 Path(os.environ["XDG_RUNTIME_DIR"]) / "tether/tetherd.sock", limit=MAX_LINE)
             stack.callback(writer.close)
+
             async def register(action):
                 writer.write(packet(action, transport=name, local=local))
                 await writer.drain()

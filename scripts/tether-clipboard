@@ -3,7 +3,7 @@ set -eu
 unit=tether-devlink.service
 config=${XDG_CONFIG_HOME:-"$HOME/.config"}/tether
 case "${1:-status}" in
-    enable|run)
+    enable|select|run)
         tool=$(command -v pymobiledevice3 || true)
         [ -n "$tool" ] || tool=$HOME/.local/bin/pymobiledevice3
         python=$(dirname "$(readlink -f "$tool")")/python
@@ -13,6 +13,9 @@ case "${1:-status}" in
         fi
         if [ "$1" = run ]; then
             exec "$python" -B "$(dirname "$0")/../lib/tether/devlink/bridge.py"
+        fi
+        if [ "$1" = enable ] && [ -s "$config/devlink-device" ]; then
+            exec systemctl --user enable --now "$unit"
         fi
         serial=$(idevice_id -l)
         if [ -z "$serial" ] || [ "$(printf '%s\n' "$serial" | wc -l)" -ne 1 ]; then
@@ -27,5 +30,5 @@ case "${1:-status}" in
         ;;
     disable) systemctl --user disable --now "$unit" ;;
     status) tether status; systemctl --user is-active "$unit" ;;
-    *) echo 'usage: tether-devlink [enable|disable|status]' >&2; exit 2 ;;
+    *) echo 'usage: tether-clipboard [enable|disable|select|status]' >&2; exit 2 ;;
 esac

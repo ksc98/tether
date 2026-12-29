@@ -21,12 +21,14 @@ data. Clipboard managers and the regular Tether app can keep their own history.
    this computer. For Wi-Fi, set up RemotePairing with
    `pymobiledevice3 lockdown remotepairing --pair` if needed. Trust only
    the intended LAN in Tether. Leave automatic clipboard sharing enabled.
-3. Run `tether-devlink enable` with just that phone attached. This stores
+3. Run `tether-clipboard enable` with just that phone attached. This stores
    its identifier under the user config directory in `tether/devlink-device`
    and starts the service at login. Check `tether status` for the
    **Developer clipboard** transport. This connection is separate from
    the number of connected Tether apps.
-4. Stop and disable with `tether-devlink disable`. Run
+4. Stop and disable with `tether-clipboard disable`. Subsequent runs of
+   `tether-clipboard enable` reuse the saved device without USB. To switch
+   phones explicitly, connect the new phone and run `tether-clipboard select`. Run
    `journalctl --user -u tether-devlink.service` for connection diagnostics.
 
 The service tries the selected phone via paired Wi-Fi, then USB. It never
