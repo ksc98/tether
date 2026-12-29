@@ -10,6 +10,30 @@ Verdicts: **absorb** (take as is), **absorb, with fix** (take it, fork carries
 a fix noted below and meant for upstream), **keep ours** (upstream's version is
 not taken, reason given).
 
+## 2026-12-29 — `4331175` → `da04203` (32 commits, 20 non-merge, 65 files)
+
+Absorb v0.3.12 and the 19 commits after the tag. Reviewed the core and
+daemon changes, especially clipboard forwarding, the Bluetooth supervisors
+and the overlap with the fork’s LE-only mode. All 19 fork commits remain.
+The Apple source tree is identical to the pre-rebase tree.
+
+- `6092ace` ignores selections marked by password managers. `b02880f` and
+  `3a5462f` accept another computer’s clipboard without forwarding it
+  again. Keep the fork’s image timestamp alongside the new relay rule.
+  `aaa42f2` catches accidental string arguments to local event broadcasts.
+- `5fc0729` reconnects after truncated ANCS replies. `4a56d51` and
+  `47bc256` back off absent phones until a link returns. `07cabb2` retries
+  hands-free separately. The fork still controls which profiles are enabled.
+- `903711d` recovers unreadable message text from matching notifications.
+  `affa254` retries camera loopback discovery on the first frame.
+- Audio changes cover Flatpak phone routing, AirPods handoff, notification
+  retries, local calls, device names containing colons and pactl locales.
+  Hardware behavior remains unverified.
+
+Conflicts were limited to the image protocol paragraph and translation
+headers. The template and all 15 catalogs passed their checks. All 792
+desktop tests passed, including the live X11 cases rerun under Xvfb.
+
 ## 2026-12-21: `42f9c44` → `4331175` (30 commits, 16 non-merge, 85 files)
 
 Upstream v0.3.11: mostly Bluetooth reconnect fixes, a Bluetooth-only mode and
